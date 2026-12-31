@@ -125,7 +125,7 @@ parte ValorEliminado {                                           // Existe solo 
 ### 2.5. Dispositivo
 
 - **Qué representa:** un equipo desde el que el usuario abre la bóveda, con su propia copia si ya la tiene, su conexión con la nube personal y sus ajustes de bloqueo y de limpieza de lo copiado.
-- **Origen:** definición 3.1, RF-07, RF-08, RF-24, RF-41 a RF-48, RF-54, RF-55, RF-62, RF-66 a RF-73, RNF-05, RNF-06.
+- **Origen:** definición 3.1, RF-07, RF-08, RF-24, RF-41 a RF-48, RF-54, RF-55, RF-62, RF-66 a RF-76, RNF-05, RNF-06, RNF-18.
 - **Reglas que hace cumplir:** REG-02, REG-08.
 
 ```text
@@ -142,8 +142,9 @@ entidad Dispositivo {
 }
 ```
 
-- **`numeroSinAdoptar` se conserva** aunque la nube personal se desconecte, o su copia falte o se altere. Se vacía cuando el dispositivo adopta una protección de la nube con ese número o uno mayor, o cuando su copia queda como la vigente en la nube con una frase maestra nueva.
+- **`numeroSinAdoptar` se conserva** aunque la nube personal se desconecte, o su copia falte o se altere. Se vacía al quitar la bóveda del dispositivo, y también cuando el dispositivo adopta una protección de la nube con ese número o uno mayor, o cuando su copia queda como la vigente en la nube con una frase maestra nueva.
 - **Al empezar una bóveda nueva o pasar a otra,** `proteccionConfirmada`, `numeroConfirmado` y `numeroSinAdoptar` de la anterior se vacían, porque no sirven para comparar con otra bóveda.
+- **Al quitar la bóveda del dispositivo** (RF-74) no queda en él ningún dato de esta entidad, tampoco los ajustes ni `accesoNube` (RNF-18). Si se vuelve a usar el sistema, empieza con los datos iniciales de 6.1. Antes se intenta enviar los `pendientes`; los que no se puedan enviar se pierden, si el usuario lo confirma (RF-75).
 
 Estos datos viven solo en el dispositivo: no se sincronizan y los demás no los conocen. Por eso no tiene identificador: cada equipo solo se conoce a sí mismo.
 
@@ -151,17 +152,17 @@ Estos datos viven solo en el dispositivo: no se sincronizan y los demás no los 
 
 | Entidad origen | Cardinalidad | Entidad destino | Relación | Al eliminar el origen |
 |----------------|--------------|-----------------|----------|-----------------------|
-| Bóveda | 1 : N | Credencial | contiene | La bóveda no se elimina, con dos excepciones: una segunda bóveda desaparece cuando todo su contenido ya pasó a la existente (RF-65), y una sin copias sanas se pierde con todo su contenido cuando el usuario empieza una nueva en su lugar (RF-70). |
+| Bóveda | 1 : N | Credencial | contiene | La bóveda no se elimina, con tres excepciones: una segunda bóveda desaparece cuando todo su contenido ya pasó a la existente (RF-65), una sin copias sanas se pierde con todo su contenido cuando el usuario empieza una nueva en su lugar (RF-70), y una cuya única copia estaba en un dispositivo se pierde cuando el usuario la quita de él, después de la advertencia (RF-76). |
 | Bóveda | 1 : N | Grupo | contiene | Igual que la anterior. |
 | Bóveda | 1 : N | Cambio | conserva en su historial | Igual que la anterior. |
-| Bóveda | 0..1 : N | Dispositivo | tiene una copia en | Un dispositivo puede no tener bóveda todavía (SIN_BOVEDA, ver 5.3). Al eliminarla, igual que la anterior; el dispositivo pasa a tener la bóveda existente o la nueva. |
+| Bóveda | 0..1 : N | Dispositivo | tiene una copia en | Un dispositivo puede no tener bóveda todavía (SIN_BOVEDA, ver 5.3). Al eliminarla, igual que la anterior; el dispositivo pasa a tener la bóveda existente o la nueva, o queda sin bóveda si el usuario la quitó. Quitar la bóveda de un dispositivo no la elimina mientras quede otra copia: la de la nube personal y las de los demás dispositivos no se tocan (RF-74). |
 | Grupo | 0..1 : N | Credencial | organiza | Al borrar el grupo, sus credenciales se conservan y quedan sin grupo (RF-63). Si otro dispositivo, sin conocer el borrado, le cambió el nombre o le agregó credenciales, el grupo se conserva. |
 | Credencial | 1 : N | Cambio | es afectada por | Al borrarla, se conservan sus cambios. Al eliminarla para siempre, se quitan todos y queda solo la marca sin contenido (RF-29). |
 | Grupo | 1 : N | Cambio | es afectado por | Al borrarlo, se conservan sus cambios. Un grupo no se elimina para siempre. |
 | Grupo | 0..1 : N | Cambio | es el valor fijado en | Al borrar el grupo, el cambio se conserva igual. |
 | Cambio | N : M | Cambio | conoce como anterior a | Un cambio solo se quita al eliminar para siempre su credencial. Se quitan también las citas a él, incluidas las de los cambios pendientes. |
 | Cambio | N : M | Cambio | quita valores de | Los cambios afectados se conservan sin esos valores. |
-| Dispositivo | 1 : N | Cambio | tiene pendientes | Si se pierde el dispositivo, se pierden sus cambios pendientes. Los ya enviados siguen en la bóveda. |
+| Dispositivo | 1 : N | Cambio | tiene pendientes | Si se pierde el dispositivo, se pierden sus cambios pendientes. Si se quita de él la bóveda, se pierden solo los que no se pudieron enviar, con la confirmación del usuario (RF-75). Los ya enviados siguen en la bóveda. |
 
 ## 4. Catálogos
 
@@ -200,6 +201,7 @@ catálogo EstadoAcceso {
   BLOQUEADA       // Hay una copia y hace falta la frase maestra, y el archivo-llave si se usa.
   ABIERTA         // El usuario puede consultar y cambiar el contenido.
   COPIA_ALTERADA  // La copia de este dispositivo está alterada: no se abre ni se une.
+  QUITANDO        // El usuario confirmó quitar la bóveda y falta terminar de quitar lo guardado. No se abre ni sincroniza.
 }
 
 catálogo EstadoConexion {
@@ -266,6 +268,17 @@ El usuario no puede recuperar a mano un grupo borrado: ningún requisito lo pide
 | COPIA_ALTERADA | El usuario empieza con una bóveda nueva | ABIERTA | No se conoce ninguna copia sana, se le advirtió que revise sus demás dispositivos y su nube personal, y confirmó que pierde el contenido (RF-70). |
 | BLOQUEADA | El usuario falla al abrirla | BLOQUEADA | Puede volver a intentarlo, sin límite de intentos (RF-05). |
 | ABIERTA | El usuario la bloquea, pasa el tiempo sin uso o se cierra el sistema | BLOQUEADA | Los cambios confirmados ya están guardados (RNF-10). |
+| ABIERTA, BLOQUEADA o COPIA_ALTERADA | El usuario quita la bóveda de este dispositivo | QUITANDO | Se cumple la regla para quitar la bóveda, abajo. |
+| ABIERTA, BLOQUEADA o COPIA_ALTERADA | El usuario cancela antes de confirmar | El mismo | No se quita nada. Los cambios que ya se enviaron quedan enviados. |
+| QUITANDO | Termina de quitarse lo guardado | SIN_BOVEDA | No queda nada de lo que el sistema guardó (RNF-18). |
+| QUITANDO | El proceso falla o se interrumpe | QUITANDO | No se puede cancelar. Al volver a iniciar el sistema, se termina antes de permitir otra cosa. |
+| SIN_BOVEDA | El usuario quita lo que quede guardado, como la conexión o los ajustes | SIN_BOVEDA | No hay copia ni cambios que perder. |
+
+**Regla para quitar la bóveda.** Antes de pasar a QUITANDO (RF-74 a RF-76):
+
+- **Cambios pendientes:** si la bóveda está ABIERTA y el dispositivo CONECTADA, se intenta enviarlos. En los demás casos no se pueden enviar: si está BLOQUEADA, se ofrece abrirla antes; con COPIA_ALTERADA no hay forma. Si queda alguno, se dice cuántos se perderán y el usuario debe confirmarlo.
+- **Única copia:** si no se puede comprobar en ese momento que hay una copia sana de esta bóveda en la nube personal, se advierte que puede perderse para siempre y el usuario debe confirmarlo. Pasa sin conexión a internet, o si la conexión está SIN_CONECTAR, NUBE_ALTERADA o NUBE_SIN_COPIA.
+- **Sin frase maestra:** quitar la bóveda no exige entregarla, porque no muestra ningún secreto.
 
 ### 5.4. Dispositivo: conexión con la nube personal
 
@@ -297,6 +310,7 @@ El usuario no puede recuperar a mano un grupo borrado: ningún requisito lo pide
 | NUBE_SIN_COPIA | El usuario empieza con una bóveda nueva | CONECTADA | El dispositivo está con COPIA_ALTERADA y se cumple RF-70. La nueva queda también en la nube. |
 | ESPERA_PROTECCION | El usuario reemplaza la copia alterada de este dispositivo por la de la nube | CONECTADA | La copia que llega ya trae la protección vigente. |
 | CONECTADA, ESPERA_PROTECCION, NUBE_ALTERADA o NUBE_SIN_COPIA | El usuario desconecta la nube o esta retira el permiso | SIN_CONECTAR | La copia y los cambios pendientes se conservan (RF-42). |
+| Cualquiera | El usuario quita la bóveda de este dispositivo o, si no la tiene, lo que quede guardado | SIN_CONECTAR | Se cumple lo que indica 5.3. Se quita `accesoNube`; la copia de la nube no se toca (RF-74). |
 
 **Cuándo había una copia.** El dispositivo sabe que había una copia en la nube personal si `proteccionConfirmada` o `numeroSinAdoptar` tienen valor, o si estaba en NUBE_ALTERADA. Si no, es la primera vez que la bóveda llega a la nube y se envía sin preguntar. La copia solo falta cuando la nube responde que no la tiene: si no responde o no hay conexión, el estado no cambia (RF-48).
 

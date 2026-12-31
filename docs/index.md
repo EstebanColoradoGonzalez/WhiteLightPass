@@ -25,6 +25,7 @@
 
 | Nota | Para |
 |------|------|
+| Cómo se protege en cada dispositivo el permiso de acceso a la nube personal (`accesoNube`, modelo de dominio 2.5). | disenar-arquitectura |
 | Preferencia por guardar los cambios como un registro de eventos que se une sin conflictos (CRDT). | disenar-arquitectura |
 | Los textos que ve el usuario van en español. | definir-interfaces |
 | Tecnologías de cada plataforma, cifrado, formato del archivo y unión de cambios ya preferidos, en `docs_legacy/resumen-para-elipse.md`, sección "Decisiones técnicas ya tomadas". Las contraseñas se generan con el azar seguro del sistema operativo (REG-06). | disenar-arquitectura |

@@ -44,7 +44,7 @@ entidad Bóveda {
   exigeArchivoLlave:  si-no          obligatorio, inicial = no  // Si es sí, el archivo-llave se exige junto con la frase maestra.
   nivelProteccion:    entero         obligatorio, inicial = 1   // Resistencia contra quien intente adivinar la frase maestra (RF-12). Nunca baja.
   proteccion:         identificador  obligatorio, único         // Se renueva al cambiar la frase maestra o el archivo-llave, o al reforzar la protección.
-  numeroProteccion:   entero         obligatorio, inicial = 1   // Sube en uno cada vez que se renueva proteccion. Permite reconocer una copia antigua en la nube personal, que no reemplaza a la vigente (REG-08). Ver 5.4.
+  numeroProteccion:   entero         obligatorio, inicial = 1   // Al renovar proteccion, queda uno por encima del mayor que el dispositivo conozca: este o su numeroSinAdoptar (2.5). Permite reconocer una copia antigua en la nube personal, que no reemplaza a la vigente (REG-08). Ver 5.4.
 }
 ```
 
@@ -124,9 +124,9 @@ parte ValorEliminado {                                           // Existe solo 
 
 ### 2.5. Dispositivo
 
-- **Qué representa:** un equipo desde el que el usuario abre la bóveda, con su propia copia, su conexión con la nube personal y sus ajustes de bloqueo y de limpieza de lo copiado.
-- **Origen:** definición 3.1, RF-07, RF-08, RF-24, RF-41 a RF-48, RF-54, RF-55, RF-62, RF-66 a RF-70, RNF-05, RNF-06.
-- **Reglas que hace cumplir:** REG-02.
+- **Qué representa:** un equipo desde el que el usuario abre la bóveda, con su propia copia si ya la tiene, su conexión con la nube personal y sus ajustes de bloqueo y de limpieza de lo copiado.
+- **Origen:** definición 3.1, RF-07, RF-08, RF-24, RF-41 a RF-48, RF-54, RF-55, RF-62, RF-66 a RF-73, RNF-05, RNF-06.
+- **Reglas que hace cumplir:** REG-02, REG-08.
 
 ```text
 entidad Dispositivo {
@@ -137,9 +137,13 @@ entidad Dispositivo {
   accesoNube:            texto             opcional                   // [sensible] Permiso que da la nube personal a este dispositivo. Vacío si no está conectado.
   proteccionConfirmada:  identificador     opcional                   // Última proteccion que este dispositivo usó y que estaba también en la nube personal. Si la de la nube ya es otra, alguien la cambió antes.
   numeroConfirmado:      entero            opcional                   // numeroProteccion de proteccionConfirmada. Si el de la nube es menor, esa copia es antigua. Vacío si proteccionConfirmada lo está.
+  numeroSinAdoptar:      entero            opcional                   // numeroProteccion que este dispositivo vio en la nube personal y todavía no usa. Con valor, sabe que lo que abre su copia ya se cambió en otro dispositivo (RF-73).
   pendientes:            lista<-> Cambio>  obligatorio                // Cambios que aún no llegan a la nube personal. Vacía si no hay. Se guarda para poder mostrarlos sin conexión (RF-47).
 }
 ```
+
+- **`numeroSinAdoptar` se conserva** aunque la nube personal se desconecte, o su copia falte o se altere. Se vacía cuando el dispositivo adopta una protección de la nube con ese número o uno mayor, o cuando su copia queda como la vigente en la nube con una frase maestra nueva.
+- **Al empezar una bóveda nueva o pasar a otra,** `proteccionConfirmada`, `numeroConfirmado` y `numeroSinAdoptar` de la anterior se vacían, porque no sirven para comparar con otra bóveda.
 
 Estos datos viven solo en el dispositivo: no se sincronizan y los demás no los conocen. Por eso no tiene identificador: cada equipo solo se conoce a sí mismo.
 
@@ -150,7 +154,7 @@ Estos datos viven solo en el dispositivo: no se sincronizan y los demás no los 
 | Bóveda | 1 : N | Credencial | contiene | La bóveda no se elimina, con dos excepciones: una segunda bóveda desaparece cuando todo su contenido ya pasó a la existente (RF-65), y una sin copias sanas se pierde con todo su contenido cuando el usuario empieza una nueva en su lugar (RF-70). |
 | Bóveda | 1 : N | Grupo | contiene | Igual que la anterior. |
 | Bóveda | 1 : N | Cambio | conserva en su historial | Igual que la anterior. |
-| Bóveda | 1 : N | Dispositivo | tiene una copia en | Igual que la anterior; el dispositivo pasa a tener la bóveda existente o la nueva. |
+| Bóveda | 0..1 : N | Dispositivo | tiene una copia en | Un dispositivo puede no tener bóveda todavía (SIN_BOVEDA, ver 5.3). Al eliminarla, igual que la anterior; el dispositivo pasa a tener la bóveda existente o la nueva. |
 | Grupo | 0..1 : N | Credencial | organiza | Al borrar el grupo, sus credenciales se conservan y quedan sin grupo (RF-63). Si otro dispositivo, sin conocer el borrado, le cambió el nombre o le agregó credenciales, el grupo se conserva. |
 | Credencial | 1 : N | Cambio | es afectada por | Al borrarla, se conservan sus cambios. Al eliminarla para siempre, se quitan todos y queda solo la marca sin contenido (RF-29). |
 | Grupo | 1 : N | Cambio | es afectado por | Al borrarlo, se conservan sus cambios. Un grupo no se elimina para siempre. |
@@ -203,6 +207,7 @@ catálogo EstadoConexion {
   CONECTADA          // Sincroniza sin que el usuario intervenga.
   ESPERA_PROTECCION  // La nube personal tiene otra protección: falta que el usuario entregue lo que ahora abre la bóveda. No sincroniza.
   NUBE_ALTERADA      // La copia de la nube personal está alterada: no se une ni se reemplaza sin el usuario. No sincroniza.
+  NUBE_SIN_COPIA     // La copia que había en la nube personal ya no está: no se repone sin el usuario. No sincroniza.
 }
 ```
 
@@ -269,27 +274,38 @@ El usuario no puede recuperar a mano un grupo borrado: ningún requisito lo pide
 
 | Desde | Evento | Hacia | Condición |
 |-------|--------|-------|-----------|
-| SIN_CONECTAR | El usuario conecta la nube personal | CONECTADA | En la nube no hay bóveda, está la misma, o el dispositivo no tiene ninguna o la suya está alterada. |
+| SIN_CONECTAR | El usuario conecta la nube personal | CONECTADA | En la nube está la misma bóveda; o no hay ninguna y no había una copia, según la regla de abajo; o hay una y el dispositivo no tiene bóveda o la suya está alterada. |
+| SIN_CONECTAR | El usuario conecta la nube personal y la copia que había ya no está | NUBE_SIN_COPIA | Había una copia, según la regla de abajo. Se informa al usuario (RF-71). |
 | SIN_CONECTAR | El usuario conecta una nube personal con otra bóveda | CONECTADA | Aceptó pasar su contenido, abrió la de la nube y todo llegó a ella (RF-65). |
 | SIN_CONECTAR | El paso a la otra bóveda se cancela, falla o se interrumpe | SIN_CONECTAR | La bóveda del dispositivo queda intacta (RF-66). |
-| CONECTADA | Al sincronizar, encuentra en la nube otra bóveda | SIN_CONECTAR | Ocurre si dos dispositivos crean la suya casi a la vez. Se avisa y se ofrece RF-65. |
+| CONECTADA o ESPERA_PROTECCION | Al sincronizar, encuentra en la nube otra bóveda | SIN_CONECTAR | Ocurre si dos dispositivos crean la suya casi a la vez, o si en otro se empezó una bóveda nueva (RF-70). Se avisa y se ofrece RF-65. |
 | CONECTADA | Al sincronizar, el dispositivo tiene una protección nueva sin enviar | CONECTADA | La de la nube sigue siendo `proteccionConfirmada`. La copia de la nube se reemplaza y la protección nueva queda confirmada. |
 | CONECTADA | Al sincronizar, la protección de la nube ya es otra | ESPERA_PROTECCION | No es `proteccionConfirmada` y su número no es menor que `numeroConfirmado`. Si también la había cambiado aquí, se avisa que ese cambio no quedó (RF-62). |
 | ESPERA_PROTECCION | El usuario entrega lo que ahora abre la bóveda | CONECTADA | Es correcto. El dispositivo adopta la protección vigente y envía sus cambios pendientes. |
 | ESPERA_PROTECCION | El usuario no lo entrega o falla | ESPERA_PROTECCION | Su copia sigue abriendo con lo anterior y admite cambios, que quedan pendientes (RF-55). |
 | CONECTADA | Al sincronizar, la protección de la nube es más antigua que la confirmada | CONECTADA | Su número es menor que `numeroConfirmado`. El dispositivo vuelve a poner su copia, que es la vigente, y avisa al usuario. Los cambios que solo estaban en la antigua llegan desde el dispositivo que los hizo, cuando el usuario entregue en él lo que ahora abre la bóveda. |
-| SIN_CONECTAR, CONECTADA o ESPERA_PROTECCION | Al conectar o sincronizar, la copia de la nube está alterada | NUBE_ALTERADA | Se informa al usuario. La copia del dispositivo no se toca (RF-54). |
+| SIN_CONECTAR, CONECTADA, ESPERA_PROTECCION o NUBE_SIN_COPIA | Al conectar o sincronizar, la copia de la nube está alterada | NUBE_ALTERADA | Se informa al usuario. La copia del dispositivo no se toca (RF-54). |
 | NUBE_ALTERADA | El usuario la reemplaza por la de este dispositivo | CONECTADA | La bóveda está ABIERTA aquí, el usuario confirmó que se pierden los cambios que solo estaban en la nube (RF-68, RF-69) y se cumple la regla de la frase anterior, abajo. |
 | NUBE_ALTERADA | El reemplazo se cancela, falla o se interrumpe | NUBE_ALTERADA | El usuario puede volver a intentarlo. |
 | NUBE_ALTERADA | La copia de la nube vuelve a estar sana, porque otro dispositivo la reemplazó | CONECTADA | Después rigen las filas de CONECTADA: puede haber otra protección u otra bóveda. |
 | NUBE_ALTERADA | El usuario empieza con una bóveda nueva | CONECTADA | El dispositivo está SIN_BOVEDA o con COPIA_ALTERADA, y se cumple RF-70. La nueva reemplaza también la copia de la nube. |
+| CONECTADA, ESPERA_PROTECCION o NUBE_ALTERADA | Al sincronizar, la copia que había en la nube ya no está | NUBE_SIN_COPIA | El dispositivo tiene una copia, sana o alterada, y había otra en la nube, según la regla de abajo. Se informa al usuario; la copia del dispositivo y sus cambios pendientes no se tocan (RF-71). |
+| NUBE_ALTERADA | Al sincronizar, la copia alterada de la nube ya no está | CONECTADA | El dispositivo está SIN_BOVEDA: no tiene nada que reponer. Se informa al usuario. |
+| NUBE_SIN_COPIA | El usuario repone la copia con la de este dispositivo | CONECTADA | La bóveda está ABIERTA aquí, la nube sigue sin copia en ese momento, el usuario confirmó (RF-72) y se cumple la regla de la frase anterior, abajo. |
+| NUBE_SIN_COPIA | La reposición se cancela, falla o se interrumpe | NUBE_SIN_COPIA | El usuario puede volver a intentarlo. Una copia a medias en la nube no cuenta como copia. |
+| NUBE_SIN_COPIA | Vuelve a haber una copia sana en la nube, porque otro dispositivo la repuso o el usuario la recuperó | CONECTADA | Después rigen las filas de CONECTADA: puede haber otra protección, una más antigua u otra bóveda. |
+| NUBE_SIN_COPIA | El usuario empieza con una bóveda nueva | CONECTADA | El dispositivo está con COPIA_ALTERADA y se cumple RF-70. La nueva queda también en la nube. |
 | ESPERA_PROTECCION | El usuario reemplaza la copia alterada de este dispositivo por la de la nube | CONECTADA | La copia que llega ya trae la protección vigente. |
-| CONECTADA, ESPERA_PROTECCION o NUBE_ALTERADA | El usuario desconecta la nube o esta retira el permiso | SIN_CONECTAR | La copia y los cambios pendientes se conservan (RF-42). |
+| CONECTADA, ESPERA_PROTECCION, NUBE_ALTERADA o NUBE_SIN_COPIA | El usuario desconecta la nube o esta retira el permiso | SIN_CONECTAR | La copia y los cambios pendientes se conservan (RF-42). |
 
-**Regla de la frase anterior.** Antes de reemplazar una copia alterada de la nube personal, el sistema evita que vuelva a servir una frase maestra o un archivo-llave que ya se cambió (REG-08):
+**Cuándo había una copia.** El dispositivo sabe que había una copia en la nube personal si `proteccionConfirmada` o `numeroSinAdoptar` tienen valor, o si estaba en NUBE_ALTERADA. Si no, es la primera vez que la bóveda llega a la nube y se envía sin preguntar. La copia solo falta cuando la nube responde que no la tiene: si no responde o no hay conexión, el estado no cambia (RF-48).
 
-- Si el dispositivo sabe que la protección cambió, porque estaba en ESPERA_PROTECCION, exige elegir una frase maestra nueva, distinta de la que abre su copia. Eso renueva la protección.
-- Si no lo sabe, pregunta al usuario si cambió la frase maestra o el archivo-llave en otro dispositivo. Si responde que sí, exige lo mismo.
+**Regla de la frase anterior.** Antes de reemplazar una copia alterada de la nube personal o de reponer la que falta, el sistema evita que vuelva a servir una frase maestra o un archivo-llave que ya se cambió (REG-08, RF-73):
+
+- Si `numeroSinAdoptar` tiene valor, el dispositivo sabe que la protección cambió y exige elegir una frase maestra nueva, distinta de la que abre su copia. Eso renueva la protección.
+- Si está vacío, pregunta al usuario si cambió la frase maestra o el archivo-llave en otro dispositivo. Si responde que sí o que no está seguro, exige lo mismo. Si responde que no, sigue con la frase maestra actual.
+
+Si otro dispositivo tenía una protección con un número mayor, que este no llegó a ver, al sincronizar vuelve a poner la suya y avisa, como indica la fila de la protección más antigua. Este dispositivo pasa entonces a ESPERA_PROTECCION y conserva sus cambios.
 
 Un dispositivo con COPIA_ALTERADA no envía ni une cambios, sea cual sea su conexión. Si después de empezar una bóveda nueva aparece un dispositivo con una copia sana de la anterior, la encuentra como otra bóveda y se le ofrece pasar su contenido (RF-65).
 

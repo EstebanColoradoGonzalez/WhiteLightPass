@@ -86,3 +86,11 @@ WhiteLightPassWeb/typings/
 WhiteLightPassWeb/__screenshots__/
 WhiteLightPassWeb/.DS_Store
 WhiteLightPassWeb/Thumbs.db
+
+# >>> Elipse (bloque generado, no editar)
+/.elipse/
+/elipse.code-workspace
+/.claude/skills/elipse-*/
+/.github/agents/elipse-*.agent.md
+/.github/skills/elipse-*/
+# <<< Elipse

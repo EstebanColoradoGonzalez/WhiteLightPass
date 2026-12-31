@@ -91,6 +91,9 @@ pasos-completados: []
 |----|-----------|--------|-----------|
 | RF-41 | **Conectar la nube personal:** el sistema debe permitir que el usuario conecte su nube personal. | 4.1, RES-01 | esencial |
 | RF-42 | **Desconectar la nube personal:** el sistema debe permitir que el usuario desconecte su nube personal de un dispositivo sin perder la copia que hay en él. | 2.2 | posterior |
+| RF-74 | **Quitar la bóveda de un dispositivo:** el sistema debe permitir que el usuario quite de cualquier dispositivo, también al usarlo desde un navegador web, todo lo que el sistema guardó en él, incluidas la copia de la bóveda y la conexión con la nube personal, sin tocar la copia de la nube personal ni las de los demás dispositivos. | 2.1 | posterior |
+| RF-75 | **Cuidar los cambios pendientes al quitar la bóveda:** el sistema debe intentar enviar los cambios pendientes antes de quitar la bóveda de un dispositivo; si no puede, debe decir cuántos se perderán y no quitarla sin la confirmación del usuario. | 2.1, REG-04 | posterior |
+| RF-76 | **Advertir antes de quitar la única copia:** el sistema debe advertir, cuando no pueda comprobar que hay una copia sana en la nube personal, que quitar la bóveda de ese dispositivo puede hacer que se pierda para siempre, y no quitarla sin la confirmación del usuario. | Misión, REG-07 | posterior |
 | RF-43 | **Sumar un dispositivo:** el sistema debe obtener la bóveda existente desde la nube personal en un dispositivo que aún no la tiene. | Misión, RES-02 | esencial |
 | RF-65 | **Pasar una segunda bóveda a la existente:** cuando un dispositivo con su propia bóveda se conecta a una nube personal donde ya hay otra, el sistema debe avisar, pedir lo que abre la bóveda de la nube personal y, si el usuario acepta, pasar a ella todas las credenciales del dispositivo, incluidas las repetidas, con sus grupos y su historial de cambios. Queda solo la bóveda de la nube personal. | Misión, RES-02, REG-04 | esencial |
 | RF-66 | **Dejar intacta la segunda bóveda si no se pasa:** el sistema debe dejar sin conectar el dispositivo, con su bóveda sin cambios, cuando el usuario cancela ese paso o no puede abrir la bóveda de la nube personal. | Misión, REG-04, REG-07 | esencial |
@@ -139,6 +142,7 @@ pasos-completados: []
 | RNF-15 | Portabilidad | El sistema funciona en Android 8 o superior. | 1.3, 2.1 | esencial |
 | RNF-16 | Portabilidad | El sistema funciona en las dos últimas versiones principales de Chrome, Edge y Firefox. | 2.1 | posterior |
 | RNF-17 | Portabilidad | Una bóveda guardada en una plataforma abre en las demás con el mismo contenido, sin convertirla. | Misión, RES-02 | esencial |
+| RNF-18 | Privacidad | Después de quitar la bóveda de un dispositivo, al revisar lo que el sistema guardó en él no aparece la copia de la bóveda, el permiso de acceso a la nube personal, los cambios pendientes ni los ajustes. No incluye lo que el equipo haya guardado por su cuenta ni lo que se pueda rescatar del disco con herramientas de recuperación. | 2.1, REG-02 | posterior |
 
 ## 3. Glosario del dominio
 
@@ -168,6 +172,7 @@ pasos-completados: []
 | Unir | Combinar los cambios hechos por separado en varios dispositivos. | Fusionar, mezclar |
 | Borrar | Quitar de la vista una credencial o un grupo. Una credencial borrada se puede recuperar desde el historial de cambios. | Eliminar, a secas |
 | Eliminar para siempre | Quitar una credencial o sus valores anteriores también del historial de cambios, sin vuelta atrás. Su nombre es "eliminación definitiva". | Borrar, purgar |
+| Quitar la bóveda | Retirar de un dispositivo todo lo que el sistema guardó en él, incluidas su copia de la bóveda y su conexión con la nube personal. Las demás copias siguen igual. | Borrar la bóveda, eliminar la bóveda, cerrar sesión |
 | Importar | Traer una sola vez las credenciales de KeePass2. | Migrar, sincronizar con KeePass2 |
 
 ## Dudas abiertas

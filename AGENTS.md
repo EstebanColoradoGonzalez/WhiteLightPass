@@ -1,7 +1,7 @@
 # WhiteLightPass
 
 <!-- Qué es, en una o dos frases. Sale de la definición del sistema (#1). -->
-Aún sin definir.
+Un gestor de contraseñas personal que guarda las credenciales de un solo usuario en una bóveda cifrada y la mantiene igual en todos sus dispositivos, sin que nadie más pueda leerla.
 
 ## Dónde está cada cosa
 

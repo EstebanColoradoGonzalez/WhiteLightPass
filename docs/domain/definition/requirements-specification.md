@@ -105,6 +105,10 @@ pasos-completados: []
 | RF-52 | **Respetar la eliminación definitiva:** el sistema debe mantener eliminada la credencial que un dispositivo eliminó para siempre y otro modificó, y avisar al usuario. | 4.2, REG-04, REG-09 | posterior |
 | RF-53 | **Admitir ausencias largas:** el sistema debe unir los cambios de un dispositivo sin importar cuánto tiempo pasó sin conectarse. | 4.2 | esencial |
 | RF-54 | **Apartar una copia alterada:** el sistema debe excluir de la unión una copia alterada o dañada, informar al usuario y dejar intactas las copias sanas. | 4.2, REG-05 | esencial |
+| RF-67 | **Reemplazar la copia alterada de un dispositivo:** el sistema debe permitir que el usuario reemplace la copia alterada de un dispositivo por la de su nube personal, si esta está sana. | Misión, 4.2 | esencial |
+| RF-68 | **Reemplazar la copia alterada de la nube personal:** el sistema debe permitir que el usuario reemplace la copia alterada de la nube personal por la de un dispositivo, si esta está sana. | Misión, 4.2 | esencial |
+| RF-69 | **Confirmar el reemplazo de una copia alterada:** el sistema debe advertir, antes de reemplazar una copia alterada, que se pierden los cambios que solo estaban en ella, y no reemplazarla sin la confirmación del usuario. | 4.2, REG-04 | esencial |
+| RF-70 | **Empezar de nuevo sin copias sanas:** el sistema debe permitir que el usuario cree una bóveda nueva en lugar de una copia alterada cuando no tiene ninguna copia sana, después de advertirle que revise antes sus demás dispositivos y su nube personal y que perderá el contenido de la copia alterada, y de que lo confirme. | 4.2, RES-02, REG-04 | posterior |
 | RF-55 | **Pedir la frase maestra nueva:** el sistema debe pedir la frase maestra nueva al sincronizar en los demás dispositivos después de un cambio, y conservar sus cambios pendientes. | 4.1 | esencial |
 | RF-62 | **Resolver dos cambios de la frase maestra:** el sistema debe dejar la frase maestra que llegue primero a la nube personal cuando dos dispositivos la cambian por separado; en el otro, avisar que su cambio no quedó, pedir la frase vigente y conservar sus cambios pendientes. | 4.1, REG-04 | esencial |
 | RF-61 | **Sincronizar un cambio del archivo-llave:** el sistema debe aplicar a un cambio del archivo-llave el mismo trato que a uno de la frase maestra: los demás dispositivos piden lo que ahora abre la bóveda, conservan sus cambios pendientes y, si dos lo cambian por separado, queda el primero que llegue a la nube personal. | 4.1, REG-04 | posterior |
@@ -141,6 +145,7 @@ pasos-completados: []
 | Copia de la bóveda | Ejemplar de la bóveda guardado en un dispositivo o en la nube personal. | Respaldo, réplica |
 | Copia antigua | Copia que quedó fuera del alcance del sistema, como la de un dispositivo robado o una versión anterior en la nube personal. | Respaldo |
 | Copia alterada | Copia dañada o modificada por algo distinto del sistema. | Copia corrupta |
+| Copia sana | Copia de la bóveda que no está alterada. Puede no tener los cambios más recientes. | Copia buena, copia válida |
 | Credencial | Datos para entrar a un servicio: título, usuario, contraseña, URL y notas. | Entrada, registro, cuenta, activo |
 | Contraseña | Secreto de una credencial, con el que se entra a un servicio. No abre la bóveda. | Clave, password |
 | Grupo | Conjunto de credenciales con el que el usuario las organiza. No contiene otros grupos. | Carpeta, categoría, etiqueta |

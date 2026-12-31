@@ -39,12 +39,8 @@ Los tres clientes operan sobre el **mismo contenedor cifrado** almacenado en Goo
 
 ```
 WhiteLightPass/
-├── docs/
-│   └── domain/
-│       └── definition/
-│           ├── system_definition_document.md
-│           ├── product_vision_document.md
-│           └── requirements_document.md
+├── docs_legacy/                    # Documentación original, solo de consulta
+│   └── resumen-para-elipse.md      # Resumen de la idea
 ├── WhiteLightPassDesktop/          # .NET / WinUI
 ├── WhiteLightPassMobile/           # Kotlin / Android
 └── WhiteLightPassWeb/              # Angular / TypeScript
@@ -52,17 +48,17 @@ WhiteLightPass/
 
 ## Documentación
 
-La definición del dominio está completamente especificada en tres documentos:
+La documentación se está rehaciendo desde cero. La idea original está en el [resumen](docs_legacy/resumen-para-elipse.md) y en tres documentos de consulta:
 
-- **[Definición del Sistema](docs/domain/definition/system_definition_document.md)** — Arquitectura abstracta del sistema: ontología, dinámica, invariantes, modelo de adaptación. Agnóstico a la implementación.
-- **[Visión del Producto](docs/domain/definition/product_vision_document.md)** — Declaración del problema, propuesta de valor, público objetivo, objetivos, KPIs y anti-objetivos.
-- **[Requerimientos](docs/domain/definition/requirements_document.md)** — 42 requerimientos funcionales (10 módulos) y 37 requerimientos no funcionales (8 categorías de atributos de calidad).
+- **[Definición del Sistema](docs_legacy/domain/definition/system_definition_document.md)** — Arquitectura abstracta del sistema: ontología, dinámica, invariantes, modelo de adaptación. Agnóstico a la implementación.
+- **[Visión del Producto](docs_legacy/domain/definition/product_vision_document.md)** — Declaración del problema, propuesta de valor, público objetivo, objetivos, KPIs y anti-objetivos.
+- **[Requerimientos](docs_legacy/domain/definition/requirements_document.md)** — 42 requerimientos funcionales (10 módulos) y 37 requerimientos no funcionales (8 categorías de atributos de calidad).
 
 ## Estado
 
-> **Fase: Definición del Dominio Completa**
+> **Fase: Documentación en curso**
 >
-> La definición del sistema, la visión del producto y los requerimientos funcionales/no funcionales han sido completamente especificados y validados cruzadamente. La arquitectura y la implementación aún no han iniciado.
+> Se conservan la idea y las tecnologías elegidas. La implementación aún no ha iniciado.
 
 ## Licencia
 

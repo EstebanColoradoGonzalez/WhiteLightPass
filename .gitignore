@@ -2,8 +2,6 @@
 
 .vscode
 .venv
-.github/agents/metodo-ceiba-*.agent.md
-.github/skills/
 
 # Desktop (.NET / WinUI 3)
 

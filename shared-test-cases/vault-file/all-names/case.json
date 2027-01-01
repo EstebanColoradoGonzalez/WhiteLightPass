@@ -1,0 +1,559 @@
+{
+  "description": "Every field and value of EST-41, two previous files and a second protection. Invented data.",
+  "opensWith": [
+    "Canción verde bajo la lluvia 27",
+    "Cancio\u0301n verde bajo la lluvia 27"
+  ],
+  "doesNotOpenWith": [
+    "Siete faros miran al norte",
+    "canción verde bajo la lluvia 27",
+    "Cancion verde bajo la lluvia 27",
+    "Canción verde bajo la lluvia 27 ",
+    "Canción verde bajo la lluvia 2"
+  ],
+  "header": {
+    "signature": "WLPVAULT",
+    "formatVersion": 1,
+    "vaultId": "d2eed515-9f64-4ba1-829c-bfa4d4216b27",
+    "requiresKeyFile": false,
+    "protectionLevel": 2,
+    "protectionId": "ae6c5d96-8327-4067-8ea7-ccb25c7cd2e9",
+    "protectionNumber": 2,
+    "replacedProtectionNumber": 1,
+    "keySalt": "636cafd5eb633fc1afe989f723f8b705",
+    "keyPasses": 3,
+    "keyCheck": "f07a4b2845e5427c4023e29a3a90510d20e245bee1e1d51a5babf977d9ac1455",
+    "nonce": "d8012f7d296bde119d63a62df61f778347c40edf3da2dad4",
+    "previousFileIds": [
+      "1ficticioAAbbCC-previo_01",
+      "1ficticioZZ-segundo"
+    ]
+  },
+  "changes": [
+    {
+      "id": "e74967ea-12d5-43b4-9e19-ceddc29ee464",
+      "type": "CREATE",
+      "credentialId": null,
+      "groupId": "80a6e3ec-bc72-47f8-a354-e483d04b39a2",
+      "timestamp": 1798700000001,
+      "previousChangeIds": [],
+      "values": [
+        {
+          "field": "NAME",
+          "content": "Café y \"más\" 🐎"
+        }
+      ],
+      "erasedValues": []
+    },
+    {
+      "id": "fc8d9722-2264-46d6-9206-dd88c57695f4",
+      "type": "CREATE",
+      "credentialId": "035c21f2-d092-4905-acb4-68a32b6f6444",
+      "groupId": null,
+      "timestamp": 1798700000250,
+      "previousChangeIds": [],
+      "values": [
+        {
+          "field": "TITLE",
+          "content": "Título de prueba"
+        },
+        {
+          "field": "USERNAME",
+          "content": "usuario.ficticio"
+        },
+        {
+          "field": "URL",
+          "content": "https://ejemplo.test/?a=1&b=<2>"
+        },
+        {
+          "field": "NOTES",
+          "content": "Línea 1\nLínea 2\t\\ fin"
+        },
+        {
+          "field": "GROUP",
+          "content": "80a6e3ec-bc72-47f8-a354-e483d04b39a2"
+        }
+      ],
+      "erasedValues": []
+    },
+    {
+      "id": "a3255533-71fe-44c5-949b-f86c54710b64",
+      "type": "UPDATE",
+      "credentialId": "035c21f2-d092-4905-acb4-68a32b6f6444",
+      "groupId": null,
+      "timestamp": 1798700000500,
+      "previousChangeIds": [
+        "fc8d9722-2264-46d6-9206-dd88c57695f4"
+      ],
+      "values": [
+        {
+          "field": "PASSWORD",
+          "content": "Fict1cia+ñ'😀"
+        },
+        {
+          "field": "GROUP",
+          "content": ""
+        }
+      ],
+      "erasedValues": []
+    },
+    {
+      "id": "bb05f20b-f64f-4930-ab7a-956781b47768",
+      "type": "ERASE_VALUES",
+      "credentialId": "035c21f2-d092-4905-acb4-68a32b6f6444",
+      "groupId": null,
+      "timestamp": 1798700000750,
+      "previousChangeIds": [
+        "a3255533-71fe-44c5-949b-f86c54710b64"
+      ],
+      "values": [],
+      "erasedValues": [
+        {
+          "changeId": "fc8d9722-2264-46d6-9206-dd88c57695f4",
+          "field": "PASSWORD"
+        }
+      ]
+    },
+    {
+      "id": "ce72b2c3-99d1-42cb-a32d-223ff5cd2940",
+      "type": "DELETE",
+      "credentialId": "035c21f2-d092-4905-acb4-68a32b6f6444",
+      "groupId": null,
+      "timestamp": 1798700001000,
+      "previousChangeIds": [
+        "a3255533-71fe-44c5-949b-f86c54710b64"
+      ],
+      "values": [],
+      "erasedValues": []
+    },
+    {
+      "id": "8e080e1c-cd10-4eea-98a6-81bae1914ed3",
+      "type": "UPDATE",
+      "credentialId": "035c21f2-d092-4905-acb4-68a32b6f6444",
+      "groupId": null,
+      "timestamp": 1798700001250,
+      "previousChangeIds": [
+        "ce72b2c3-99d1-42cb-a32d-223ff5cd2940"
+      ],
+      "values": [],
+      "erasedValues": []
+    },
+    {
+      "id": "be0e0bc2-2a01-4c4d-a85b-c9dab7cd9f02",
+      "type": "DELETE",
+      "credentialId": null,
+      "groupId": "80a6e3ec-bc72-47f8-a354-e483d04b39a2",
+      "timestamp": 1798700001500,
+      "previousChangeIds": [
+        "e74967ea-12d5-43b4-9e19-ceddc29ee464",
+        "8e080e1c-cd10-4eea-98a6-81bae1914ed3"
+      ],
+      "values": [],
+      "erasedValues": []
+    },
+    {
+      "id": "57275b16-a0ba-4993-9613-4427f247bff4",
+      "type": "ERASE_CREDENTIAL",
+      "credentialId": "93129f41-f3df-408c-9579-6c35c4e0c16a",
+      "groupId": null,
+      "timestamp": 1798700001750,
+      "previousChangeIds": [],
+      "values": [],
+      "erasedValues": []
+    }
+  ],
+  "alterations": [
+    {
+      "name": "signature",
+      "position": 0,
+      "value": "56",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "signature, checksum recalculated",
+      "position": 0,
+      "value": "56",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "formatVersion 2",
+      "position": 8,
+      "value": "0002",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "formatVersion 2, checksum recalculated",
+      "position": 8,
+      "value": "0002",
+      "recalculateChecksum": true,
+      "expected": "NEEDS_NEWER_APP"
+    },
+    {
+      "name": "formatVersion 0",
+      "position": 8,
+      "value": "0000",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "formatVersion 0, checksum recalculated",
+      "position": 8,
+      "value": "0000",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "vaultId",
+      "position": 10,
+      "value": "d3",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "vaultId, checksum recalculated",
+      "position": 10,
+      "value": "d3",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "vaultId that is not a version 4 UUID",
+      "position": 16,
+      "value": "1b",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "vaultId that is not a version 4 UUID, checksum recalculated",
+      "position": 16,
+      "value": "1b",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "requiresKeyFile 1",
+      "position": 26,
+      "value": "01",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "requiresKeyFile 1, checksum recalculated",
+      "position": 26,
+      "value": "01",
+      "recalculateChecksum": true,
+      "expected": "NEEDS_NEWER_APP"
+    },
+    {
+      "name": "requiresKeyFile 2",
+      "position": 26,
+      "value": "02",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "requiresKeyFile 2, checksum recalculated",
+      "position": 26,
+      "value": "02",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionLevel",
+      "position": 27,
+      "value": "00000003",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionLevel, checksum recalculated",
+      "position": 27,
+      "value": "00000003",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionLevel 0",
+      "position": 27,
+      "value": "00000000",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionLevel 0, checksum recalculated",
+      "position": 27,
+      "value": "00000000",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionId",
+      "position": 31,
+      "value": "af",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionId, checksum recalculated",
+      "position": 31,
+      "value": "af",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionNumber",
+      "position": 47,
+      "value": "00000003",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionNumber, checksum recalculated",
+      "position": 47,
+      "value": "00000003",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionNumber 0",
+      "position": 47,
+      "value": "00000000",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "protectionNumber 0, checksum recalculated",
+      "position": 47,
+      "value": "00000000",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "replacedProtectionNumber",
+      "position": 51,
+      "value": "00000000",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "replacedProtectionNumber, checksum recalculated",
+      "position": 51,
+      "value": "00000000",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keySalt",
+      "position": 55,
+      "value": "62",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keySalt, checksum recalculated",
+      "position": 55,
+      "value": "62",
+      "recalculateChecksum": true,
+      "expected": "WRONG_PASSPHRASE"
+    },
+    {
+      "name": "keyPasses 4",
+      "position": 71,
+      "value": "00000004",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keyPasses 4, checksum recalculated",
+      "position": 71,
+      "value": "00000004",
+      "recalculateChecksum": true,
+      "expected": "WRONG_PASSPHRASE"
+    },
+    {
+      "name": "keyPasses 2, checksum recalculated",
+      "position": 71,
+      "value": "00000002",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keyPasses 513, checksum recalculated",
+      "position": 71,
+      "value": "00000201",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keyPasses 2147483647, checksum recalculated",
+      "position": 71,
+      "value": "7fffffff",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keyPasses 4294967295, checksum recalculated",
+      "position": 71,
+      "value": "ffffffff",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keyCheck",
+      "position": 75,
+      "value": "f1",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "keyCheck, checksum recalculated",
+      "position": 75,
+      "value": "f1",
+      "recalculateChecksum": true,
+      "expected": "WRONG_PASSPHRASE"
+    },
+    {
+      "name": "nonce",
+      "position": 107,
+      "value": "d9",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "nonce, checksum recalculated",
+      "position": 107,
+      "value": "d9",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, count 1",
+      "position": 131,
+      "value": "0001",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, count 1, checksum recalculated",
+      "position": 131,
+      "value": "0001",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, count 65535",
+      "position": 131,
+      "value": "ffff",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, count 65535, checksum recalculated",
+      "position": 131,
+      "value": "ffff",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, length of the first",
+      "position": 133,
+      "value": "0018",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, length of the first, checksum recalculated",
+      "position": 133,
+      "value": "0018",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, first ID",
+      "position": 135,
+      "value": "30",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, first ID, checksum recalculated",
+      "position": 135,
+      "value": "30",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, ID that is not UTF-8",
+      "position": 135,
+      "value": "ff",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "previousFileIds, ID that is not UTF-8, checksum recalculated",
+      "position": 135,
+      "value": "ff",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "encrypted content, first byte",
+      "position": 181,
+      "value": "85",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "encrypted content, first byte, checksum recalculated",
+      "position": 181,
+      "value": "85",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "encrypted content, middle byte",
+      "position": 524288,
+      "value": "60",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "encrypted content, middle byte, checksum recalculated",
+      "position": 524288,
+      "value": "60",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "authentication code",
+      "position": 1048528,
+      "value": "a8",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "authentication code, checksum recalculated",
+      "position": 1048528,
+      "value": "a8",
+      "recalculateChecksum": true,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "checksum",
+      "position": 1048544,
+      "value": "df",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    },
+    {
+      "name": "checksum, checksum recalculated",
+      "position": 1048544,
+      "value": "df",
+      "recalculateChecksum": true,
+      "expected": "OPEN"
+    }
+  ]
+}

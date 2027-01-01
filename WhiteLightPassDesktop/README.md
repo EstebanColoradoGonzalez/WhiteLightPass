@@ -1,70 +1,57 @@
-# WhiteLightPass — Cliente de Escritorio (WinUI 3)
+# WhiteLightPass: aplicación de Windows
 
-[![.NET 8.0](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
-[![WinUI 3](https://img.shields.io/badge/WinUI-3.0-0078D7?logo=windows)](https://learn.microsoft.com/windows/apps/winui/winui3/)
+Aplicación de escritorio de [WhiteLightPass](../README.md), un gestor de contraseñas personal que guarda las credenciales en una bóveda cifrada. Está hecha con .NET 10 y WinUI 3. Todo el cifrado ocurre en el equipo: no hay servidor propio.
 
-## Propósito
+**Estado:** se puede crear la bóveda, cerrarla y abrirla con la frase maestra (US-001, en curso). El avance del proyecto está en [docs/index.md](../docs/index.md).
 
-Cliente de escritorio del ecosistema **WhiteLightPass**. Construido con **.NET 8 y WinUI 3 (Windows App SDK)** para proporcionar una experiencia nativa de alto rendimiento en Windows.
+## Qué necesitas
 
-Esta es la **plataforma primaria** del proyecto: la primera en construirse y la de uso más intensivo. Toda la lógica criptográfica, el motor CRDT y la serialización del Contenedor Criptográfico se ejecutan **localmente** en el dispositivo; no existe backend ni servidor intermedio. La sincronización se delega al Google Drive personal del usuario.
+- Windows 11.
+- SDK de .NET 10.0.4xx, desde la 10.0.403. La versión está fijada en [global.json](../global.json).
+- Visual Studio 2026, con la carga de trabajo de desarrollo de aplicaciones WinUI.
+- PowerShell 7.4 o posterior, para los scripts.
 
-> **Estado actual:** Fase de diseño y definición del dominio. La implementación aún no ha iniciado.
+## Ejecutar
 
-## Requisitos Previos
+**Con Visual Studio:** abre `WhiteLightPassDesktop.slnx`, elige la plataforma `x64`, marca `App` como proyecto de inicio y pulsa F5.
 
-- **Sistema Operativo:** Windows 10 (build 1903 o superior) o Windows 11.
-- **IDE:** [Visual Studio 2022](https://visualstudio.microsoft.com/) (recomendado) o JetBrains Rider.
-- **Workloads de Visual Studio:**
-  - Desarrollo de escritorio de .NET (`.NET desktop development`).
-  - Windows App SDK C# Templates.
-- **SDK:** [.NET 8.0 SDK](https://dotnet.microsoft.com/download).
-- **Target Framework:** `net8.0-windows10.0.19041.0`
+**Con un comando,** desde la raíz del repositorio:
 
-## Configuración Local
-
-1. **Clonar el repositorio:**
-
-    ```bash
-    git clone https://github.com/[usuario]/WhiteLightPass.git
-    cd WhiteLightPass/WhiteLightPassDesktop
-    ```
-
-2. **Restaurar dependencias:**
-
-    ```bash
-    dotnet restore
-    ```
-
-3. **Compilar y ejecutar:**
-    - En Visual Studio: seleccionar el proyecto `WhiteLightPassDesktop` y presionar `F5`.
-    - Compilar bajo plataforma `x64` (WinUI 3 no soporta `Any CPU` por defecto).
-
-## Estructura del Proyecto
-
+```powershell
+dotnet run --project WhiteLightPassDesktop/App -p:Platform=x64
 ```
+
+## Dónde guarda los datos
+
+| Versión | Carpeta |
+|---------|---------|
+| Release, la que se usa de verdad | `%LOCALAPPDATA%\WhiteLightPass\` |
+| Debug, la de Visual Studio y `dotnet run` | `%LOCALAPPDATA%\WhiteLightPass Debug\` |
+
+Cada versión tiene su propia ventana única, así que pueden estar abiertas a la vez. Para empezar de cero en desarrollo, cierra la aplicación y borra la carpeta de Debug.
+
+## Comprobar
+
+Desde la raíz del repositorio, también en la terminal de Visual Studio:
+
+| Comando | Qué hace |
+|---------|----------|
+| `pwsh scripts/windows/verificar.ps1` | Build, formato, lint y todas las pruebas |
+| `pwsh scripts/windows/recorrer.ps1` | Maneja la ventana real y comprueba los casos de US-001. No uses el teclado ni el ratón mientras corre. |
+
+Terminan con código 0 solo si todo pasó. El registro completo, y las capturas de lo que falle, quedan en `scripts/registros/`, que Git ignora. El recorrido usa una carpeta de datos propia, que borra al final: no toca la bóveda real ni la de desarrollo.
+
+Cierra la aplicación de Visual Studio antes de ejecutarlos: si está abierta, no se puede compilar encima.
+
+Los comandos sueltos, como formatear o ejecutar un solo archivo de pruebas, están en los [estándares](../docs/architecture/coding-standards.md), sección 1.2. Lo que se comprueba a mano está en el [plan de US-001](../docs/domain/stories/US-001-crear-y-abrir-la-boveda/plan.md), sección 4.2.
+
+## Estructura
+
+```text
 WhiteLightPassDesktop/
-├── Assets/                 # Recursos estáticos (iconos, imágenes)
-├── App.xaml                # Punto de entrada y recursos globales
-├── MainWindow.xaml         # Ventana principal
-├── Properties/             # Configuración del proyecto
-└── WhiteLightPassDesktop.csproj
+├── App/      Proyecto WinUI: vistas, navegación y conexión de los componentes
+├── Core/     Lógica, sin WinUI: una carpeta por componente
+└── Tests/    Pruebas de Core, y de las dependencias permitidas
 ```
 
-> La estructura se expandirá cuando inicie la fase de arquitectura e implementación.
-
-## Comandos Frecuentes
-
-| Propósito | Comando |
-|----------|----------|
-| Limpiar solución | `dotnet clean` |
-| Compilar | `dotnet build` |
-| Ejecutar pruebas | `dotnet test` |
-
-## Documentación del Dominio
-
-Este cliente implementa las reglas definidas en los documentos de dominio del proyecto principal:
-
-- [Definición del Sistema](../docs/domain/definition/system_definition_document.md)
-- [Visión del Producto](../docs/domain/definition/product_vision_document.md)
-- [Requerimientos](../docs/domain/definition/requirements_document.md)
+Qué hace cada carpeta está en el [blueprint](../docs/architecture/architecture-blueprint.md), secciones 5 y 10. El formato de la bóveda, en [FORMAT.md](../shared-test-cases/vault-file/FORMAT.md).

@@ -141,7 +141,7 @@ Las filas 2 y 4 de 1.1 no son una copia alterada: responden ERR-ESTADO-NO-PERMIT
 
 ### 1.3. Guardado y arranque
 
-- **Lugar:** en Windows y Android, `vault.wlp` y `device.json`, en las carpetas del blueprint 7.1. En la web, la base `WhiteLightPass` de IndexedDB, con las claves `vault` y `device`.
+- **Lugar:** en Windows y Android, `vault.wlp` y `device.json`, en las carpetas del blueprint 7.1. La versión de desarrollo (Debug) usa otras, para no tocar nunca la bóveda real: en Windows, `%LOCALAPPDATA%\WhiteLightPass Debug\`; en Android, las de una aplicación aparte, terminada en `.debug`. En la web no hace falta: el navegador separa lo que guardan `localhost` y la página publicada. En la web, la base `WhiteLightPass` de IndexedDB, con las claves `vault` y `device`.
 - **Escritura en Windows y Android:** se escribe `<nombre>.tmp` completo, se obliga a pasarlo al disco y se renombra encima del anterior. Si falla, se borra el `.tmp`.
 - **Escritura en la web:** una transacción con `durability: 'strict'`. Solo se da por guardado cuando termina la transacción.
 - **Al crear:** primero `device.json` con `LOCKED` y al final la copia, que es el momento en que la bóveda existe. Si la copia falla, se repone `device.json` y se responde ERR-NO-SE-GUARDO.
@@ -264,32 +264,38 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 
 ### Común: formato
 
-- [ ] **T1. Escribir el formato y preparar los casos compartidos**: `shared-test-cases/vault-file/FORMAT.md`, `.gitattributes` en la raíz. Cubre: REG-01, REG-02. Pruebas: se usa en QA-14, QA-15, QA-17 y QA-20.
+- [x] **T1. Escribir el formato y preparar los casos compartidos**: `shared-test-cases/vault-file/FORMAT.md`, `.gitattributes` en la raíz. Cubre: REG-01, REG-02. Pruebas: se usa en QA-14, QA-15, QA-17 y QA-20.
   - `FORMAT.md` lleva 1.1 completo.
   - Cada caso es una carpeta con `vault.wlp` y `case.json`: frases que abren, frases que no, cabecera y contenido esperados, y alteraciones. Cada alteración dice posición, valor nuevo, si se recalcula la suma y el resultado esperado. Así no se guarda un archivo de 1 MiB por cada una.
   - `.gitattributes` marca `*.wlp` como binario.
 
 ### CON-01: Aplicación de Windows
 
-- [ ] **T2. Preparar el proyecto**: `App/`, `Core/Core.csproj`, `Tests/Tests.csproj`, `WhiteLightPassDesktop.slnx`, `Directory.Build.props`, `.editorconfig`, `global.json` en la raíz, `.gitignore`, `Tests/Architecture/DependencyTests.cs`. Cubre: RNF-14. Pruebas: los comandos de Windows de los estándares (1.2) terminan bien.
+- [x] **T2. Preparar el proyecto**: `App/`, `Core/Core.csproj`, `Tests/Tests.csproj`, `WhiteLightPassDesktop.slnx`, `Directory.Build.props`, `.editorconfig`, `global.json` en la raíz, `.gitignore`, `Tests/Architecture/DependencyTests.cs`. Cubre: RNF-14. Pruebas: los comandos de Windows de los estándares (1.2) terminan bien.
   - Primero se suben las versiones del blueprint (sección 3) y se comprueba que compila y abre una ventana. Después se divide.
   - Solo se agregan las librerías que esta historia usa: Windows App SDK, BuildTools, CommunityToolkit.Mvvm, NSec y xUnit v3.
   - `App` lleva `WindowsPackageType` en `None`. En `.gitignore`, `bin/` y `obj/` se excluyen también en las carpetas nuevas.
-- [ ] **T3. Construir la bóveda cifrada y el historial**: `Core/Result.cs`, `Core/ErrorCode.cs`, `Core/ErrorMessages.cs`, `Core/History/`, `Core/VaultFile/`, `shared-test-cases/vault-file/all-names/`. Cubre: CA-05, CA-06, REG-01, REG-07. Pruebas: QA-14, QA-15, QA-17, en `Tests/VaultFile/VaultFileTests.cs` y `SharedVaultCasesTests.cs`.
+- [x] **T3. Construir la bóveda cifrada y el historial**: `Core/Result.cs`, `Core/ErrorCode.cs`, `Core/ErrorMessages.cs`, `Core/History/`, `Core/VaultFile/`, `shared-test-cases/vault-file/all-names/`. Cubre: CA-05, CA-06, REG-01, REG-07. Pruebas: QA-14, QA-15, QA-17, en `Tests/VaultFile/VaultFileTests.cs` y `SharedVaultCasesTests.cs`.
   - Genera `all-names`, el caso de EST-41, con 3 pasadas: todos los campos, todos los tipos de cambio y datos, `protectionLevel` 2, `protectionNumber` 2, `replacedProtectionNumber` 1 y dos ID previos. Se revisa contra 1.1 antes de darlo por bueno.
   - Sus alteraciones cubren un byte en cada dato de 1.1, con y sin la suma recalculada.
   - **Máximo de pasadas:** cuatro alteraciones más cambian `keyPasses` a 2, 513, 2.147.483.647 y 4.294.967.295, con la suma recalculada. Las cuatro dan "Alterada" con la frase correcta. Con 513, calcular la clave daría "Frase incorrecta", así que el resultado demuestra que se rechazó antes. El último valor descubre a quien lea el entero con signo.
   - `VaultFileTests` comprueba que una cabecera con 3 y otra con 512 se leen como válidas, sin calcular la clave. El mínimo y el máximo son constantes de COM-11: `MIN_KEY_PASSES` y `MAX_KEY_PASSES`.
   - `ErrorMessages.cs` lleva los textos "ERR" de 1.4.
-- [ ] **T4. Construir el almacén**: `Core/Storage/DeviceStorage`, `FileDeviceStorage.cs` y `DeviceData.cs`; `Tests/Storage/`. Cubre: CA-04, CA-09, REG-02. Pruebas: QA-12, QA-19, en `FileDeviceStorageTests.cs` y `CrashDuringSaveTests.cs`. En C#, la interfaz se llama `IDeviceStorage`.
-- [ ] **T5. Construir el acceso y el estado del dispositivo**: `Core/Access/`, `Core/Device/`, `Tests/Access/`, `Tests/Device/`. Cubre: CA-01 a CA-06, CA-08, CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-12, QA-15, QA-16, en `AccessTests.cs`, `KeyCalibrationTests.cs`, `StoredSecretsTests.cs` y `DeviceTests.cs`.
+- [x] **T4. Construir el almacén**: `Core/Storage/DeviceStorage`, `FileDeviceStorage.cs` y `DeviceData.cs`; `Tests/Storage/`. Cubre: CA-04, CA-09, REG-02. Pruebas: QA-12, QA-19, en `FileDeviceStorageTests.cs` y `CrashDuringSaveTests.cs`. En C#, la interfaz se llama `IDeviceStorage`.
+- [x] **T5. Construir el acceso y el estado del dispositivo**: `Core/Access/`, `Core/Device/`, `Tests/Access/`, `Tests/Device/`. Cubre: CA-01 a CA-06, CA-08, CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-12, QA-15, QA-16, en `AccessTests.cs`, `KeyCalibrationTests.cs`, `StoredSecretsTests.cs` y `DeviceTests.cs`.
   - `KeyCalibration` nunca pasa de `MAX_KEY_PASSES`. La cuenta que convierte un tiempo medido en pasadas es una función aparte, que se prueba con números y sin calcular claves: un equipo lento da 3 y uno rapidísimo, 512.
   - `AccessTests` entrega la frase correcta a una copia con 513 pasadas y la suma recalculada: responde ERR-COPIA-ALTERADA, el acceso queda en `TAMPERED_COPY` y la copia no cambia.
-- [ ] **T6. Construir las pantallas y la ventana única**: `Core/Screens/`, `App/Program.cs`, `App/Screens/`, `App/Navigation/`, `App/Composition/`, `Tests/Screens/`. Cubre: CA-01 a CA-06, CA-10. Pruebas: QA-01, QA-02, QA-03, QA-07, QA-08, QA-12, QA-15 en los ViewModel; QA-06 y QA-13 a mano.
+- [x] **T6. Construir las pantallas y la ventana única**: `Core/Screens/`, `App/Program.cs`, `App/Screens/`, `App/Navigation/`, `App/Composition/`, `Tests/Screens/`. Cubre: CA-01 a CA-06, CA-10. Pruebas: QA-01, QA-02, QA-03, QA-07, QA-08, QA-12, QA-15 en los ViewModel; QA-06 y QA-13, con la ventana real (T21).
   - `Program.cs` reemplaza el arranque generado: registra la instancia con `AppInstance` y, si ya hay otra, le pasa la activación y termina. La primera restaura su ventana y la trae al frente.
   - Cerrar la ventana bloquea y termina el proceso.
-  - Los textos son los de 1.4. Las pruebas de los ViewModel comparan los de error letra por letra; los de la vista se comparan a mano en QA-01.
-- [ ] **T7. Comprobar Windows completo**: `Tests/Access/KeyTimingMeasurement.cs`. Cubre: CA-08, RNF-08. Pruebas: QA-11, QA-18 y las comprobaciones a mano de 4.2. Formato, lint, pruebas y build en verde.
+  - Los textos son los de 1.4. Las pruebas de los ViewModel comparan los de error letra por letra; los de la vista los compara T21 en QA-01.
+- [x] **T7. Comprobar Windows completo**: `Tests/Access/KeyTimingMeasurement.cs`. Cubre: CA-08, RNF-08. Pruebas: QA-11, QA-18 y las comprobaciones a mano de 4.2. Formato, lint, pruebas y build en verde.
+- [x] **T21. Comprobar Windows con dos comandos**: `App/Composition/AppIdentity.cs`, `Directory.Build.props` y, en la raíz, `scripts/CheckReport.ps1`, `scripts/windows/verificar.ps1`, `recorrer.ps1` y `AppWindow.ps1`, `.gitignore`; `README.md`. Cubre: CA-01, CA-02, CA-04, CA-05, CA-10, REG-01, REG-02, RNF-08. Pruebas: QA-01, QA-05, QA-06, QA-07, QA-13, QA-15, QA-16 y QA-18 en la ventana real. Agregada el 2027-01-01, a petición del usuario.
+  - **Datos separados:** Debug usa la carpeta y la ventana única `WhiteLightPass Debug`. Solo Debug lee `WLP_DEBUG_SUFFIX`, que agrega un sufijo de letras y números; con cualquier otro carácter no inicia. Release no lleva ese código.
+  - **`verificar.ps1`:** build, formato, lint y todas las pruebas.
+  - **`recorrer.ps1`:** maneja la ventana con UI Automation, que viene con .NET. Usa una carpeta de datos nueva y la borra al final. Se niega a iniciar un programa que no separe sus datos, y al final comprueba que la bóveda real no cambió.
+  - **Reglas de todos los scripts, también T22 y T23:** una línea por comprobación y un resumen; el registro completo en `scripts/registros/`, que Git ignora, y pruebas de la pantalla solo si algo falla. Código 0 solo si todo pasó; lo que no se pudo probar cuenta como fallo. Límite de tiempo. Esperan por condición, no con pausas.
+  - `AnalysisLevel` queda en `10.0-recommended`: con `latest`, otro SDK agrega reglas y rompe el build.
 
 ### CON-02: Aplicación de Android
 
@@ -309,7 +315,13 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
   - El botón de atrás en la primera pantalla y en la lista deja la aplicación en segundo plano. En Android 8 la cerraría, y CA-04 no lo cuenta como cerrar.
   - Pantallas sin capturas; campos que piden al teclado no aprender.
   - Los textos son los de 1.4. `AppFlowTest` los compara letra por letra, escritos en la prueba y no leídos de `strings.xml`.
-- [ ] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: QA-11 y las comprobaciones a mano de 4.2. Comandos en verde, y `connectedDebugAndroidTest` en Android 8 y en el teléfono.
+- [ ] **T22. Comprobar Android con dos comandos**: `app/build.gradle.kts` y, en la raíz, `scripts/android/verificar.ps1`, `recorrer.ps1` y `Emulator.ps1`. Cubre: CA-01, CA-04, CA-05, CA-09, RNF-10. Pruebas: QA-01, QA-05 (memoria), QA-06, QA-07, QA-12 y QA-19 en el emulador. Va antes de T13. Sigue las reglas de T21 y usa `scripts/CheckReport.ps1`.
+  - **Datos separados:** Debug lleva `applicationIdSuffix = ".debug"`, así que se instala junto a la real. Los scripts solo manejan esa y solo un emulador, con `adb -s emulator-…`: si el único dispositivo es un teléfono, se detienen.
+  - **`verificar.ps1`:** ktlint, Android Lint, pruebas en el PC y los dos APK. Fija `JAVA_HOME` en el JDK 21 solo para ese proceso.
+  - **`recorrer.ps1`:** enciende el emulador de Android 8 con un puerto fijo y sin guardar cambios (`-read-only -no-snapshot`), comprueba antes que haya memoria libre, instala, ejecuta `connectedDebugAndroidTest` y recorre los casos. Apaga solo lo que encendió.
+  - **Casos:** QA-05, `am kill` con la aplicación en segundo plano; QA-06, pantalla de inicio, otra aplicación y apagar y encender la pantalla; QA-07, sin wifi ni datos (`svc`); QA-12, llenar el almacenamiento con un archivo propio y borrarlo; QA-19, `am force-stop` en 10 momentos del guardado y uno al ver la lista.
+  - Lee la pantalla con `uiautomator dump`. Las capturas salen en negro, porque T12 las bloquea: si algo falla, guarda ese texto y `logcat`.
+- [ ] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: QA-11, `scripts/android/` en verde y las comprobaciones a mano de 4.2. Comandos en verde, y `connectedDebugAndroidTest` en Android 8 y en el teléfono.
 
 ### CON-03: Aplicación web
 
@@ -322,40 +334,46 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
   - La pestaña única usa Web Locks: la primera conserva el bloqueo hasta cerrarse; la que no lo obtiene solo muestra el mensaje y no lee la bóveda.
   - El control de ruta lleva a la apertura, o a la bienvenida, si la bóveda no está abierta.
   - Los textos son los de 1.4, y las pruebas los comparan letra por letra.
-- [ ] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: QA-11 y las comprobaciones a mano de 4.2. Comandos en verde.
+- [ ] **T23. Comprobar la web con dos comandos**: en la raíz, `scripts/web/verificar.ps1` y `recorrer.ps1`; `e2e/killed-browser.ts`. Cubre: CA-04, CA-05, CA-10, RNF-08, RNF-10, RNF-16. Pruebas: las de `e2e/`, y QA-06 (otra aplicación) y QA-19 (navegador terminado) en navegadores reales. Va antes de T18. Sigue las reglas de T21 y usa `scripts/CheckReport.ps1`.
+  - **Datos separados:** cada recorrido usa perfiles de navegador nuevos, en una carpeta propia que borra al final. Nunca abre el perfil del usuario ni la página publicada.
+  - **`verificar.ps1`:** Prettier, ESLint, pruebas y build. Usa Node.js 24 solo para ese proceso.
+  - **`recorrer.ps1`:** sirve la página, ejecuta `e2e/` en Chromium, Edge y Firefox, y presenta una línea por caso. Las capturas de Playwright se guardan solo si algo falla.
+  - **QA-06:** con el navegador visible, pasa otra ventana al frente y vuelve, como en Windows. **QA-19:** termina de golpe los procesos del navegador que inició, 5 veces en cada uno, y vuelve a abrir el mismo perfil.
+  - **Chrome anterior:** repite QA-01 y QA-07 con la versión anterior de Chrome for Testing, que se descarga aparte y se indica con `executablePath`.
+- [ ] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: QA-11, `scripts/web/` en verde y las comprobaciones a mano de 4.2. Comandos en verde.
 
 ### Común: cierre
 
-- [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios.
+- [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios. Cada `recorrer.ps1` agrega QA-20: pone en la carpeta de desarrollo las copias de las otras dos aplicaciones, entrega la frase B y después la A. En Android, con `adb push` y `run-as`; en la web, escribiendo en IndexedDB desde Playwright.
 - [ ] **T20. Ejecutar todo en GitHub Actions**: `.github/workflows/ci.yml`. Cubre: EST-40. Pruebas: los tres trabajos terminan en verde en un envío hecho por el usuario. Con cada envío, lint, pruebas y build de las tres aplicaciones en paralelo, con los comandos de los estándares; Android incluye un emulador con Android 8, y la web, Chromium, Edge y Firefox. No publica nada ni ejecuta QA-11. Cada trabajo tiene un límite de 60 minutos, por si una prueba se queda calculando.
 
 ### 4.1. Prueba automática de cada caso
 
-"Acceso" es `AccessTests`, `AccessTest` o `access.spec.ts`. "Pantallas" son las pruebas de los ViewModel, o las de cada pantalla en la web. "Casos" es la prueba que recorre `shared-test-cases/vault-file/`. "A mano" remite a 4.2.
+"Acceso" es `AccessTests`, `AccessTest` o `access.spec.ts`. "Pantallas" son las pruebas de los ViewModel, o las de cada pantalla en la web. "Casos" es la prueba que recorre `shared-test-cases/vault-file/`. "Recorrido" es el `recorrer.ps1` de cada aplicación (T21 a T23). "A mano" remite a 4.2.
 
 | Caso | Windows | Android | Web |
 |------|---------|---------|-----|
-| QA-01 | Pantallas; a mano en la ventana | Pantallas y `AppFlowTest` | `create-and-unlock.spec.ts` |
+| QA-01 | Pantallas y recorrido | Pantallas y `AppFlowTest` | `create-and-unlock.spec.ts` |
 | QA-02 | Acceso y pantallas | Acceso, pantallas y `AppFlowTest` | Acceso y `create-and-unlock.spec.ts` |
 | QA-03 | Pantallas, una prueba por fila | Pantallas, una por fila | Pantallas, una por fila |
 | QA-04 | Acceso, una prueba por frase | Acceso, una por frase | Acceso, una por frase |
-| QA-05 | Acceso, con una instancia nueva sobre el mismo almacén; a mano la ventana | `AppFlowTest`: cierra la Activity y la vuelve a iniciar; a mano, recientes y memoria | `create-and-unlock.spec.ts`: cerrar, recargar, atrás y escribir la dirección |
-| QA-06 | A mano | `AppFlowTest`: pasa a segundo plano y vuelve; a mano, la pantalla apagada | `create-and-unlock.spec.ts`: otra pestaña; a mano, otra aplicación |
-| QA-07 | Pantallas: aviso de trabajo y segunda pulsación ignorada; a mano sin conexión | Pantallas; a mano sin conexión | `create-and-unlock.spec.ts`, sin conexión |
+| QA-05 | Acceso, con una instancia nueva sobre el mismo almacén; recorrido | `AppFlowTest`: cierra la Activity y la vuelve a iniciar; recorrido, memoria; a mano, recientes | `create-and-unlock.spec.ts`: cerrar, recargar, atrás y escribir la dirección |
+| QA-06 | Recorrido | `AppFlowTest`: pasa a segundo plano y vuelve; recorrido, la pantalla apagada; a mano en el teléfono | `create-and-unlock.spec.ts`: otra pestaña; recorrido, otra aplicación |
+| QA-07 | Pantallas: aviso de trabajo y segunda pulsación ignorada; recorrido, que comprueba que no usa la red; a mano, sin conexión | Pantallas; recorrido, sin conexión | `create-and-unlock.spec.ts`, sin conexión |
 | QA-08 | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase |
 | QA-09 | Acceso | Acceso | Acceso |
 | QA-10 | Acceso: la advertencia del navegador no aparece | Acceso: no aparece | Acceso y `create-and-unlock.spec.ts`: aparece las cinco veces |
 | QA-11 | `KeyTimingMeasurement`, aparte | `KeyTimingMeasurement`, aparte | `key-timing.measurement.ts`, aparte |
-| QA-12 | Acceso y pantallas con almacén que falla; `FileDeviceStorageTests` con una escritura real que falla; a mano sin espacio | Igual que Windows; a mano sin espacio | Acceso y pantallas; `storage.spec.ts` con la cuota reducida, en Chromium |
-| QA-13 | A mano | No aplica: CA-10 no incluye Android | `single-tab.spec.ts` |
+| QA-12 | Acceso y pantallas con almacén que falla; `FileDeviceStorageTests` con una escritura real que falla; a mano sin espacio | Igual que Windows; recorrido, sin espacio | Acceso y pantallas; `storage.spec.ts` con la cuota reducida, en Chromium |
+| QA-13 | Recorrido | No aplica: CA-10 no incluye Android | `single-tab.spec.ts` |
 | QA-14 | Casos y acceso, en los dos sentidos | Casos y acceso | Casos y acceso |
-| QA-15 | Casos, acceso con almacén real y pantallas | Casos, acceso con almacén real y pantallas | Casos, acceso y `stored-data.spec.ts` |
+| QA-15 | Casos, acceso con almacén real, pantallas y recorrido | Casos, acceso con almacén real y pantallas | Casos, acceso y `stored-data.spec.ts` |
 | Propio del plan: `keyPasses` mayor que 512 | Casos y acceso | Casos y acceso | Casos y acceso |
-| QA-16 | `StoredSecretsTests`: busca en la carpeta, en UTF-8 y UTF-16; a mano tras usar la aplicación | `StoredSecretsTest`, y `PlatformProtectionTest` en toda la carpeta privada | `stored-data.spec.ts`: IndexedDB, almacenamiento local y de sesión, cookies y caché |
+| QA-16 | `StoredSecretsTests`: busca en la carpeta, en UTF-8 y UTF-16; recorrido, tras usar la aplicación | `StoredSecretsTest`, y `PlatformProtectionTest` en toda la carpeta privada | `stored-data.spec.ts`: IndexedDB, almacenamiento local y de sesión, cookies y caché |
 | QA-17 | `VaultFileTests` y casos | `VaultFileTest` y casos | `vault-file.spec.ts` y casos |
-| QA-18 | `DependencyTests`: ningún componente construido usa la red; a mano | `PlatformProtectionTest`: la aplicación no tiene el permiso `INTERNET` | `create-and-unlock.spec.ts`: toda petición va a la propia página |
-| QA-19 | `CrashDuringSaveTests`: otro proceso guarda y se mata en momentos distintos | `CrashDuringSaveTest`, igual, en el PC; a mano en el emulador | `storage.spec.ts`: cierra la página en momentos distintos; a mano, matar el navegador |
-| QA-20 | Casos de T19 | Casos de T19, en el PC y en el teléfono | Casos de T19 |
+| QA-18 | `DependencyTests`: ningún componente construido usa la red; recorrido | `PlatformProtectionTest`: la aplicación no tiene el permiso `INTERNET` | `create-and-unlock.spec.ts`: toda petición va a la propia página |
+| QA-19 | `CrashDuringSaveTests`: otro proceso guarda y se mata en momentos distintos | `CrashDuringSaveTest`, igual, en el PC; recorrido, en el emulador | `storage.spec.ts`: cierra la página en momentos distintos; recorrido, matar el navegador |
+| QA-20 | Casos de T19 y recorrido | Casos de T19, en el PC y en el teléfono, y recorrido | Casos de T19 y recorrido |
 
 El caso propio del plan amplía QA-15: aquel cambia un byte del contenido, y este, las pasadas de la cabecera.
 
@@ -363,28 +381,35 @@ El caso propio del plan amplía QA-15: aquel cambia un byte del contenido, y est
 
 ### 4.2. Comprobaciones a mano
 
-El blueprint no incluye una herramienta para manejar ventanas de Windows, y nada automático puede usar la lista de recientes del fabricante o la versión anterior de un navegador. El resultado de cada una se anota en el cierre.
+Solo queda a mano lo que un script no puede comprobar. El resultado de cada una se anota en el cierre.
+
+Los pasos suponen Visual Studio 2026, con `WhiteLightPassDesktop/WhiteLightPassDesktop.slnx` abierto, y Android Studio, con `WhiteLightPassMobile` abierto. "Terminal" es su ventana de terminal: en Visual Studio, Ver > Terminal, y antes del primer comando, `cd` a la raíz del repositorio. Ejecutar con F5 o con Run usa la versión Debug, que nunca toca la bóveda real (1.3).
+
+**Windows**
 
 | Caso | Por qué a mano | Pasos | Se espera |
 |------|----------------|-------|-----------|
-| QA-01, Windows, en los dos PC | Las pruebas no abren la ventana | 1. Borrar la carpeta `%LOCALAPPDATA%\WhiteLightPass\` **solo si es de pruebas**. 2. Iniciar. 3. Crear con la frase A. | Bienvenida, advertencia y lista vacía, con los textos de 1.4 |
-| QA-05, Windows | Igual | 1. Con la bóveda abierta, cerrar la ventana. 2. Comprobar en el Administrador de tareas que el proceso terminó. 3. Iniciar. | Apertura, sin opción de crear |
-| QA-05, Android, recientes, en el teléfono | Depende del fabricante | 1. Abrir la bóveda. 2. Quitarla de recientes. 3. Entrar enseguida; repetir esperando un minuto. 4. Pulsar atrás. | Apertura las dos veces; atrás no lleva a la lista |
-| QA-05, Android, memoria | El cierre lo hace el sistema | 1. Abrir la bóveda y pasar a otra aplicación. 2. `adb shell am kill com.estebancoloradogonzalez.whitelightpassmobile`. 3. Volver desde recientes. | Apertura |
-| QA-06, Windows | Las pruebas no abren la ventana | 1. Abrir la bóveda. 2. Minimizar y volver. 3. Pasar a otra ventana y volver, antes de un minuto. | Sigue abierta |
-| QA-06, Android | Depende del teléfono | 1. Abrir la bóveda. 2. Apagar y encender la pantalla. 3. Volver. | Sigue abierta |
-| QA-06, web | Playwright no sale del navegador | 1. Abrir la bóveda. 2. Pasar a otra aplicación y volver. | Sigue abierta |
-| QA-07, Windows y Android | La conexión se quita en el equipo | 1. Activar el modo avión. 2. Entregar la frase A y pulsar "Abrir" varias veces. | Dice que está trabajando, ignora las demás pulsaciones y abre |
-| QA-11, en cada PC, el teléfono y un navegador | El tiempo real depende del equipo; se ejecuta aparte | 1. Definir `WLP_MANUAL_CHECKS=1` en esa ventana. 2. Ejecutar la medida: crea la bóveda ahí y hace 10 comprobaciones con la frase A y 10 con la B. Después calcula una clave con 512 pasadas. | Ninguna de las 20 baja de 0,5 s. La de 512 termina en 60 s o menos; si no, el máximo se corrige en este plan antes de cerrar la historia |
-| QA-12, Windows | Necesita un disco lleno | 1. Conectar una memoria USB vacía. 2. Definir `WLP_MANUAL_CHECKS` y `WLP_FULL_DISK_DIR` con una carpeta nueva en ella. 3. Ejecutar `FileDeviceStorageTests`, que llena la memoria con un archivo propio, intenta guardar, lo borra y repite. Nunca se usa el disco del sistema. | Falla sin dejar bóveda y después guarda |
-| QA-12, Android | Necesita un equipo lleno | 1. En el emulador, `adb shell dd if=/dev/zero of=/data/local/tmp/wlp-fill bs=1048576` hasta que falle. 2. Crear la bóveda. 3. Cerrar e iniciar. 4. `adb shell rm /data/local/tmp/wlp-fill` y crear otra vez. | No se guardó; bienvenida; después se crea |
-| QA-13, Windows | Hacen falta dos ventanas reales | 1. Iniciar y minimizar. 2. Iniciar otra vez. | No hay otra ventana y la primera pasa al frente |
-| QA-16, Windows | Revisa también los archivos temporales de la aplicación real | 1. Hacer los pasos de QA-16. 2. Buscar las frases y las palabras, en UTF-8 y UTF-16, en `%LOCALAPPDATA%\WhiteLightPass\` y en lo modificado en `%TEMP%` durante la prueba. | Ninguna aparece |
-| QA-18, Windows | Las conexiones se ven desde fuera | 1. Abrir el Monitor de recursos, pestaña Red, y marcar el proceso. 2. Crear, cerrar y abrir la bóveda. | Ninguna conexión |
-| QA-19, Android | Las pruebas del teléfono viven en el mismo proceso que se mata | 1. En el emulador, crear la bóveda y ejecutar `adb shell am force-stop com.estebancoloradogonzalez.whitelightpassmobile` durante el guardado. 2. Iniciar. 3. Repetir 10 veces en momentos distintos, y una justo al ver la lista. | Bienvenida o una bóveda que abre; si se vio la lista, abre |
-| QA-19, web | Playwright cierra con orden | 1. Crear la bóveda y terminar los procesos de un navegador de pruebas. 2. Iniciar. 3. Repetir 5 veces en cada navegador. | Igual que arriba |
-| QA-20 | Comprueba la aplicación completa, no solo su lectura | 1. Cerrar la aplicación de destino. 2. Poner la copia de T19 como `vault.wlp`; en Android, en el emulador con `adb push` y `run-as`; en la web, con la consola del navegador en IndexedDB. 3. Entregar la frase B y después la A. Repetir en las seis combinaciones. | La B se rechaza y la A abre |
-| QA-01 y QA-07, versión anterior de Chrome, Edge y Firefox | Playwright solo trae la versión vigente de cada motor | 1. Abrir la página en la versión principal anterior. 2. Hacer los dos casos. | Igual que en la vigente |
+| Todos los de `recorrer.ps1`, en el otro PC | Un script solo comprueba el equipo donde corre | 1. Abrir la solución en ese PC. 2. En Terminal: `pwsh scripts/windows/verificar.ps1`. 3. `pwsh scripts/windows/recorrer.ps1`, sin usar el teclado ni el ratón mientras corre. | Los dos terminan en `EN VERDE` |
+| QA-11, en el otro PC | El tiempo depende del equipo | 1. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'`. 2. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.KeyTimingMeasurement" --output Detailed`. | Ninguna de las 20 baja de 0,5 s. La de 512 pasadas termina en 60 s o menos; si no, el máximo se corrige en este plan antes de cerrar la historia |
+| QA-07, sin conexión | Un script que corte la red deja sin conexión a todo el equipo. El recorrido ya comprueba que abrir no usa la red. | 1. Con conexión, ejecutar una vez `recorrer.ps1`, para que todo quede compilado. 2. Activar el modo avión. 3. En Terminal: `pwsh scripts/windows/recorrer.ps1`. 4. Desactivarlo. | `EN VERDE`, y la línea de QA-07 dice "el equipo no tenía internet" |
+| QA-12, sin espacio | Necesita un disco lleno de verdad, y crear uno virtual exige ser administrador | 1. Conectar una memoria USB vacía. 2. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'` y `$env:WLP_FULL_DISK_DIR = 'E:\wlp'`, con la letra de la memoria. 3. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.FileDeviceStorageTests"`. La prueba la llena con un archivo propio, intenta guardar, lo borra y repite. Nunca usar el disco del sistema. | Ninguna falla |
+
+**Android, en el teléfono**
+
+Se conecta por USB, se elige en la lista de dispositivos de Android Studio y se pulsa Run.
+
+| Caso | Por qué a mano | Pasos | Se espera |
+|------|----------------|-------|-----------|
+| QA-05, recientes | La lista de recientes es del fabricante, y el emulador no la tiene | 1. Crear la bóveda con la frase A. 2. Quitar la aplicación de recientes. 3. Entrar enseguida; abrirla y repetir esperando un minuto. 4. Pulsar atrás. | Apertura las dos veces; atrás no lleva a la lista |
+| QA-06, pantalla apagada | El ahorro de energía es del fabricante | 1. Abrir la bóveda. 2. Apagar y encender la pantalla. 3. Volver antes de un minuto. | Sigue abierta |
+| QA-07, sin conexión | Los scripts no manejan el teléfono, donde está la aplicación real | 1. Activar el modo avión. 2. Entregar la frase A y pulsar "Abrir" varias veces. | Dice que está trabajando, ignora las demás pulsaciones y abre |
+| QA-11 | El tiempo depende del equipo | La orden exacta la escribe T13, junto con la medida. | Igual que en Windows |
+
+**Web**
+
+| Caso | Por qué a mano | Pasos | Se espera |
+|------|----------------|-------|-----------|
+| QA-01 y QA-07, versión anterior de Edge y Firefox | Edge no se puede tener en dos versiones a la vez, y Playwright no maneja el Firefox que se publica | 1. En un equipo con la versión principal anterior, abrir la página. 2. Hacer los dos casos. | Igual que en la vigente |
 
 ### 4.3. Notas de specification.md
 
@@ -446,4 +471,26 @@ Sin dudas abiertas
 
 ## Cierre
 
-Pendiente de implementar.
+En curso: están construidas T1 a T7 y T21, el formato común y Windows. Faltan Android (T8 a T13 y T22), la web (T14 a T18 y T23) y el cierre común (T19 y T20).
+
+**Desviaciones del plan, hasta T7:**
+
+- **Formato, para Android y la web:** `FORMAT.md` precisa dos puntos que 1.1 dejaba abiertos. Qué cuenta como valor fuera de la tabla (fila 3): un UUID que no sea versión 4, `protectionLevel` o `protectionNumber` en 0, o un ID previo que no sea UTF-8. Y qué se exige al JSON (fila 7): todos los nombres, sin repetir ni sobrar; el orden no se comprueba al leer.
+- **Caso `all-names`:** se generó con un programa aparte en Python, escrito solo desde `FORMAT.md`, y no con la aplicación de Windows. Así comprueba el formato con dos implementaciones. El programa no queda en el repositorio.
+- **`AccessState` y `ConnectionState`** están en la raíz de `Core`, con `Result`, y no en `Storage/`: las pantallas los necesitan y EST-15 no les permite usar COM-12.
+- **Importaciones dentro del `namespace`**, fijado en `.editorconfig`. Cada carpeta tiene un tipo con su mismo nombre, como `Access/Access.cs`, y fuera del `namespace` C# lo confunde con la carpeta.
+- **`App` lleva consigo Windows App SDK** (`WindowsAppSDKSelfContained`), como pide ADR-006, y el programa se llama `WhiteLightPass.exe`.
+- **Al crear la bóveda** se vacían los datos de protección y los pendientes que hubiera de otra, como pide el modelo (2.5).
+
+**Comprobado en Windows el 2027-01-01, en este PC** (QA-11, el 2026-12-31)**:**
+
+| Comprobación | Comando | Resultado |
+|--------------|---------|-----------|
+| Todo lo anterior al recorrido | `pwsh scripts/windows/verificar.ps1` | En verde: build, formato, lint y pruebas |
+| Ventana real | `pwsh scripts/windows/recorrer.ps1` | En verde: QA-01, QA-05, QA-06, QA-07 (con internet en el equipo), QA-13, QA-15, QA-16 y QA-18 |
+| Pruebas | Incluido en `verificar.ps1` | 166 pasan, 0 fallan, 3 se saltan: dos medidas a mano y el proceso auxiliar de QA-19 |
+| Lint | Incluido en `verificar.ps1` | Sin cambios pendientes |
+| Build | Incluido en `verificar.ps1` | 0 advertencias y 0 errores |
+| QA-11 | `KeyTimingMeasurement` | 33 pasadas; las 20 comprobaciones, entre 0,648 y 0,746 s; con 512 pasadas, 12,6 s |
+
+Las cuatro comprobaciones a mano de Windows (4.2) siguen pendientes del usuario.

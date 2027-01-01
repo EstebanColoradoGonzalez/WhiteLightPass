@@ -6,12 +6,12 @@ docs/temp
 
 # Desktop (.NET / WinUI 3)
 
-WhiteLightPassDesktop/bin/
-WhiteLightPassDesktop/obj/
+WhiteLightPassDesktop/**/bin/
+WhiteLightPassDesktop/**/obj/
 WhiteLightPassDesktop/.vs/
 WhiteLightPassDesktop/*.suo
-WhiteLightPassDesktop/*.user
-WhiteLightPassDesktop/*.userosscache
+WhiteLightPassDesktop/**/*.user
+WhiteLightPassDesktop/**/*.userosscache
 WhiteLightPassDesktop/*.sln.docstates
 WhiteLightPassDesktop/**/packages/
 WhiteLightPassDesktop/*.nupkg
@@ -87,6 +87,11 @@ WhiteLightPassWeb/typings/
 WhiteLightPassWeb/__screenshots__/
 WhiteLightPassWeb/.DS_Store
 WhiteLightPassWeb/Thumbs.db
+
+# Scripts
+
+/scripts/registros/
+/TestResults/
 
 # >>> Elipse (bloque generado, no editar)
 /.elipse/

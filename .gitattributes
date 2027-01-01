@@ -1,0 +1,2 @@
+# Git must never change a byte of a vault copy.
+*.wlp binary

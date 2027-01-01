@@ -1,7 +1,7 @@
 # Índice del proyecto: WhiteLightPass
 
 - **Fase:** Construir
-- **Sigue:** `planear-historia` con US-001, para ajustar cuándo se hacen sus comprobaciones a mano
+- **Sigue:** `implementar-historia` con US-001, desde T8
 
 ## Documentos
 
@@ -18,7 +18,7 @@
 ## Historias
 
 - **Terminadas:** 0 de 37
-- **En curso:** [US-001](domain/stories/US-001-crear-y-abrir-la-boveda/index.md), detallada
+- **En curso:** [US-001](domain/stories/US-001-crear-y-abrir-la-boveda/index.md), planeada
 - **Bug abierto:** ninguno
 
 ## Para más adelante

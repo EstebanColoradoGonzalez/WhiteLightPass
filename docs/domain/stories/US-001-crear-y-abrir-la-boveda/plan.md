@@ -289,7 +289,7 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
   - `Program.cs` reemplaza el arranque generado: registra la instancia con `AppInstance` y, si ya hay otra, le pasa la activación y termina. La primera restaura su ventana y la trae al frente.
   - Cerrar la ventana bloquea y termina el proceso.
   - Los textos son los de 1.4. Las pruebas de los ViewModel comparan los de error letra por letra; los de la vista los compara T21 en QA-01.
-- [x] **T7. Comprobar Windows completo**: `Tests/Access/KeyTimingMeasurement.cs`. Cubre: CA-08, RNF-08. Pruebas: QA-11, QA-18 y las comprobaciones a mano de 4.2. Formato, lint, pruebas y build en verde.
+- [x] **T7. Comprobar Windows completo**: `Tests/Access/KeyTimingMeasurement.cs`. Cubre: CA-08, RNF-08. Pruebas: QA-11 en este PC y QA-18. Formato, lint, pruebas y build en verde.
 - [x] **T21. Comprobar Windows con dos comandos**: `App/Composition/AppIdentity.cs`, `Directory.Build.props` y, en la raíz, `scripts/CheckReport.ps1`, `scripts/windows/verificar.ps1`, `recorrer.ps1` y `AppWindow.ps1`, `.gitignore`; `README.md`. Cubre: CA-01, CA-02, CA-04, CA-05, CA-10, REG-01, REG-02, RNF-08. Pruebas: QA-01, QA-05, QA-06, QA-07, QA-13, QA-15, QA-16 y QA-18 en la ventana real. Agregada el 2027-01-01, a petición del usuario.
   - **Datos separados:** Debug usa la carpeta y la ventana única `WhiteLightPass Debug`. Solo Debug lee `WLP_DEBUG_SUFFIX`, que agrega un sufijo de letras y números; con cualquier otro carácter no inicia. Release no lleva ese código.
   - **`verificar.ps1`:** build, formato, lint y todas las pruebas.
@@ -321,7 +321,9 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
   - **`recorrer.ps1`:** enciende el emulador de Android 8 con un puerto fijo y sin guardar cambios (`-read-only -no-snapshot`), comprueba antes que haya memoria libre, instala, ejecuta `connectedDebugAndroidTest` y recorre los casos. Apaga solo lo que encendió.
   - **Casos:** QA-05, `am kill` con la aplicación en segundo plano; QA-06, pantalla de inicio, otra aplicación y apagar y encender la pantalla; QA-07, sin wifi ni datos (`svc`); QA-12, llenar el almacenamiento con un archivo propio y borrarlo; QA-19, `am force-stop` en 10 momentos del guardado y uno al ver la lista.
   - Lee la pantalla con `uiautomator dump`. Las capturas salen en negro, porque T12 las bloquea: si algo falla, guarda ese texto y `logcat`.
-- [ ] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: QA-11, `scripts/android/` en verde y las comprobaciones a mano de 4.2. Comandos en verde, y `connectedDebugAndroidTest` en Android 8 y en el teléfono.
+- [ ] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: `scripts/android/` en verde, que incluye `connectedDebugAndroidTest` en el emulador con Android 8. No espera ninguna comprobación a mano.
+  - La medida es la misma de Windows: 10 comprobaciones con la frase A, 10 con la frase B y una con 512 pasadas. Se ejecuta una vez en el emulador para comprobar que funciona; ese tiempo no vale para QA-11, que se mide en el teléfono en T24.
+  - Deja escrita en 4.2 la orden exacta para ejecutarla en el teléfono.
 
 ### CON-03: Aplicación web
 
@@ -340,12 +342,13 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
   - **`recorrer.ps1`:** sirve la página, ejecuta `e2e/` en Chromium, Edge y Firefox, y presenta una línea por caso. Las capturas de Playwright se guardan solo si algo falla.
   - **QA-06:** con el navegador visible, pasa otra ventana al frente y vuelve, como en Windows. **QA-19:** termina de golpe los procesos del navegador que inició, 5 veces en cada uno, y vuelve a abrir el mismo perfil.
   - **Chrome anterior:** repite QA-01 y QA-07 con la versión anterior de Chrome for Testing, que se descarga aparte y se indica con `executablePath`.
-- [ ] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: QA-11, `scripts/web/` en verde y las comprobaciones a mano de 4.2. Comandos en verde.
+- [ ] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: `scripts/web/` en verde y QA-11 en un navegador de este PC, con la medida, que se ejecuta aparte. No espera ninguna comprobación a mano.
 
 ### Común: cierre
 
 - [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios. Cada `recorrer.ps1` agrega QA-20: pone en la carpeta de desarrollo las copias de las otras dos aplicaciones, entrega la frase B y después la A. En Android, con `adb push` y `run-as`; en la web, escribiendo en IndexedDB desde Playwright.
 - [ ] **T20. Ejecutar todo en GitHub Actions**: `.github/workflows/ci.yml`. Cubre: EST-40. Pruebas: los tres trabajos terminan en verde en un envío hecho por el usuario. Con cada envío, lint, pruebas y build de las tres aplicaciones en paralelo, con los comandos de los estándares; Android incluye un emulador con Android 8, y la web, Chromium, Edge y Firefox. No publica nada ni ejecuta QA-11. Cada trabajo tiene un límite de 60 minutos, por si una prueba se queda calculando.
+- [ ] **T24. Medir QA-11 en el teléfono y en el otro PC**: sin archivos nuevos; usa las medidas de T7 y T13. Cubre: CA-08. Pruebas: QA-11, con los pasos de 4.2. La hace el usuario y es lo único a mano antes de cerrar la historia. Los tiempos se anotan en el cierre. Si alguna de las 20 comprobaciones baja de 0,5 s, o la de 512 pasadas tarda más de 60 s, la historia no se cierra y se corrige este plan con `planear-historia`.
 
 ### 4.1. Prueba automática de cada caso
 
@@ -363,7 +366,7 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 | QA-08 | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase |
 | QA-09 | Acceso | Acceso | Acceso |
 | QA-10 | Acceso: la advertencia del navegador no aparece | Acceso: no aparece | Acceso y `create-and-unlock.spec.ts`: aparece las cinco veces |
-| QA-11 | `KeyTimingMeasurement`, aparte | `KeyTimingMeasurement`, aparte | `key-timing.measurement.ts`, aparte |
+| QA-11 | `KeyTimingMeasurement`, aparte; en el otro PC, T24 | `KeyTimingMeasurement`, aparte; en el teléfono, T24 | `key-timing.measurement.ts`, aparte |
 | QA-12 | Acceso y pantallas con almacén que falla; `FileDeviceStorageTests` con una escritura real que falla; a mano sin espacio | Igual que Windows; recorrido, sin espacio | Acceso y pantallas; `storage.spec.ts` con la cuota reducida, en Chromium |
 | QA-13 | Recorrido | No aplica: CA-10 no incluye Android | `single-tab.spec.ts` |
 | QA-14 | Casos y acceso, en los dos sentidos | Casos y acceso | Casos y acceso |
@@ -373,24 +376,36 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 | QA-17 | `VaultFileTests` y casos | `VaultFileTest` y casos | `vault-file.spec.ts` y casos |
 | QA-18 | `DependencyTests`: ningún componente construido usa la red; recorrido | `PlatformProtectionTest`: la aplicación no tiene el permiso `INTERNET` | `create-and-unlock.spec.ts`: toda petición va a la propia página |
 | QA-19 | `CrashDuringSaveTests`: otro proceso guarda y se mata en momentos distintos | `CrashDuringSaveTest`, igual, en el PC; recorrido, en el emulador | `storage.spec.ts`: cierra la página en momentos distintos; recorrido, matar el navegador |
-| QA-20 | Casos de T19 y recorrido | Casos de T19, en el PC y en el teléfono, y recorrido | Casos de T19 y recorrido |
+| QA-20 | Casos de T19 y recorrido | Casos de T19, en el PC y en el emulador, y recorrido | Casos de T19 y recorrido |
 
 El caso propio del plan amplía QA-15: aquel cambia un byte del contenido, y este, las pasadas de la cabecera.
 
-`AppFlowTest` se ejecuta en Android 8 y en el teléfono. Las pruebas `e2e/`, en Chrome, Edge y Firefox. Las medidas de QA-11 y la prueba sin espacio de Windows se saltan solas si no está la variable de entorno `WLP_MANUAL_CHECKS`, así que no entran en los comandos normales (EST-38).
+`AppFlowTest` se ejecuta en el emulador con Android 8. Las pruebas `e2e/`, en Chrome, Edge y Firefox. Las medidas de QA-11 y la prueba sin espacio de Windows se saltan solas si no está la variable de entorno `WLP_MANUAL_CHECKS`, así que no entran en los comandos normales (EST-38).
 
 ### 4.2. Comprobaciones a mano
 
-Solo queda a mano lo que un script no puede comprobar. El resultado de cada una se anota en el cierre.
+Solo queda a mano lo que un script no puede comprobar. Como fijan los estándares (1.2), antes de cerrar la historia se hace solo lo que puede cambiar el diseño; lo demás, al final de todas las historias. Ninguna otra tarea las espera.
 
 Los pasos suponen Visual Studio 2026, con `WhiteLightPassDesktop/WhiteLightPassDesktop.slnx` abierto, y Android Studio, con `WhiteLightPassMobile` abierto. "Terminal" es su ventana de terminal: en Visual Studio, Ver > Terminal, y antes del primer comando, `cd` a la raíz del repositorio. Ejecutar con F5 o con Run usa la versión Debug, que nunca toca la bóveda real (1.3).
+
+#### Antes de cerrar la historia: T24
+
+El resultado se anota en el cierre.
+
+| Caso | Por qué a mano | Pasos | Se espera |
+|------|----------------|-------|-----------|
+| QA-11, en el otro PC | El tiempo depende del equipo | 1. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'`. 2. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.KeyTimingMeasurement" --output Detailed`. | Ninguna de las 20 baja de 0,5 s. La de 512 pasadas termina en 60 s o menos; si no, el máximo se corrige en este plan antes de cerrar la historia |
+| QA-11, en el teléfono | El tiempo depende del equipo | La orden exacta la escribe T13, junto con la medida. | Igual que en Windows |
+
+#### Al terminar todas las historias
+
+No impiden cerrar esta historia. El resultado se anota aquí cuando se hagan. Si una falla, se registra como bug.
 
 **Windows**
 
 | Caso | Por qué a mano | Pasos | Se espera |
 |------|----------------|-------|-----------|
 | Todos los de `recorrer.ps1`, en el otro PC | Un script solo comprueba el equipo donde corre | 1. Abrir la solución en ese PC. 2. En Terminal: `pwsh scripts/windows/verificar.ps1`. 3. `pwsh scripts/windows/recorrer.ps1`, sin usar el teclado ni el ratón mientras corre. | Los dos terminan en `EN VERDE` |
-| QA-11, en el otro PC | El tiempo depende del equipo | 1. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'`. 2. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.KeyTimingMeasurement" --output Detailed`. | Ninguna de las 20 baja de 0,5 s. La de 512 pasadas termina en 60 s o menos; si no, el máximo se corrige en este plan antes de cerrar la historia |
 | QA-07, sin conexión | Un script que corte la red deja sin conexión a todo el equipo. El recorrido ya comprueba que abrir no usa la red. | 1. Con conexión, ejecutar una vez `recorrer.ps1`, para que todo quede compilado. 2. Activar el modo avión. 3. En Terminal: `pwsh scripts/windows/recorrer.ps1`. 4. Desactivarlo. | `EN VERDE`, y la línea de QA-07 dice "el equipo no tenía internet" |
 | QA-12, sin espacio | Necesita un disco lleno de verdad, y crear uno virtual exige ser administrador | 1. Conectar una memoria USB vacía. 2. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'` y `$env:WLP_FULL_DISK_DIR = 'E:\wlp'`, con la letra de la memoria. 3. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.FileDeviceStorageTests"`. La prueba la llena con un archivo propio, intenta guardar, lo borra y repite. Nunca usar el disco del sistema. | Ninguna falla |
 
@@ -403,7 +418,6 @@ Se conecta por USB, se elige en la lista de dispositivos de Android Studio y se 
 | QA-05, recientes | La lista de recientes es del fabricante, y el emulador no la tiene | 1. Crear la bóveda con la frase A. 2. Quitar la aplicación de recientes. 3. Entrar enseguida; abrirla y repetir esperando un minuto. 4. Pulsar atrás. | Apertura las dos veces; atrás no lleva a la lista |
 | QA-06, pantalla apagada | El ahorro de energía es del fabricante | 1. Abrir la bóveda. 2. Apagar y encender la pantalla. 3. Volver antes de un minuto. | Sigue abierta |
 | QA-07, sin conexión | Los scripts no manejan el teléfono, donde está la aplicación real | 1. Activar el modo avión. 2. Entregar la frase A y pulsar "Abrir" varias veces. | Dice que está trabajando, ignora las demás pulsaciones y abre |
-| QA-11 | El tiempo depende del equipo | La orden exacta la escribe T13, junto con la medida. | Igual que en Windows |
 
 **Web**
 
@@ -435,7 +449,7 @@ Se conecta por USB, se elige en la lista de dispositivos de Android Studio y se 
 
   | Pregunta | Con 512 pasadas |
   |----------|-----------------|
-  | ¿Cuánto espera el usuario en el peor caso? | Unos 10 s en este PC y 20 s en la web. En el teléfono falta medirlo: lo hace T13. |
+  | ¿Cuánto espera el usuario en el peor caso? | Unos 10 s en este PC y 20 s en la web. En el teléfono falta medirlo: se hace en T24. |
   | ¿Cuántas usa hoy este PC para tardar 0,8 s? | Unas 41. El máximo es 12 veces más. |
   | ¿Cuándo dejaría de alcanzar para los 0,5 s de RNF-03? | Con un equipo unas 20 veces más rápido que este. |
   | ¿Qué límite llega antes al reforzar (US-035)? | RNF-11: para abrir en 3 s con 512 pasadas, todos los dispositivos del usuario, también el teléfono, tendrían que ser más de 3 veces más rápidos que este PC. |
@@ -450,7 +464,8 @@ Se conecta por USB, se elige en la lista de dispositivos de Android Studio y se 
 
 - **Versión más nueva del formato:** el contrato no tiene ese error, y el índice ya lo anota para antes de US-014. Mientras tanto se responde como indica 1.2.
 - **Memoria protegida en la web:** el navegador no la ofrece. Allí la clave solo se borra al bloquear.
-- **Quitar de recientes en HyperOS:** puede no avisar a la aplicación. Por eso T12 bloquea también al empezar de nuevo, y se prueba en el teléfono.
+- **Quitar de recientes en HyperOS:** puede no avisar a la aplicación. Por eso T12 bloquea también al empezar de nuevo. En el teléfono se prueba al terminar todas las historias (4.2).
+- **Lo que se sabrá tarde:** hasta T24 no se sabe si 512 pasadas sirven en el teléfono y en el otro PC; cambiar el máximo obligaría a corregir `FORMAT.md`, los casos compartidos y las tres aplicaciones. Y, salvo la medida de T24, la aplicación no se prueba con Android 16 hasta el final de todas las historias.
 - **jsdom y libsodium:** pueden no reconocer como iguales sus tipos de bytes. Si pasa, las pruebas de `vault-file/` se ejecutan en el entorno de Node de Vitest.
 - **Emulador en GitHub Actions:** puede fallar por causas ajenas. Un fallo se revisa; no se repite hasta que pase ni se desactiva la prueba.
 
@@ -467,13 +482,11 @@ Comprobado el 2026-12-31. Nada de esto exige cambiar la configuración de todo e
 
 ## Dudas abiertas
 
-| # | Duda o hipótesis | Sección | Qué falta para resolverla |
-|---|------------------|---------|---------------------------|
-| 1 | Los estándares (1.2) fijan desde el 2027-01-01 que el usuario prueba al terminar todas las historias. Solo lo que pueda cambiar el diseño, como QA-11, va antes de cerrar la historia. T13 y T18 exigen todavía todas las comprobaciones a mano. | 4 y 4.2 | Separar en 4.2 las que van antes del cierre de las que quedan para el final, también las de Windows, y ajustar T13 y T18. |
+Sin dudas abiertas
 
 ## Cierre
 
-En curso: están construidas T1 a T7 y T21, el formato común y Windows. Faltan Android (T8 a T13 y T22), la web (T14 a T18 y T23) y el cierre común (T19 y T20).
+En curso: están construidas T1 a T7 y T21, el formato común y Windows. Faltan Android (T8 a T13 y T22), la web (T14 a T18 y T23) y el cierre común (T19, T20 y T24).
 
 **Desviaciones del plan, hasta T7:**
 
@@ -495,4 +508,4 @@ En curso: están construidas T1 a T7 y T21, el formato común y Windows. Faltan 
 | Build | Incluido en `verificar.ps1` | 0 advertencias y 0 errores |
 | QA-11 | `KeyTimingMeasurement` | 33 pasadas; las 20 comprobaciones, entre 0,648 y 0,746 s; con 512 pasadas, 12,6 s |
 
-Las cuatro comprobaciones a mano de Windows (4.2) siguen pendientes del usuario.
+De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hace en T24, y las otras tres, al terminar todas las historias.

@@ -2,10 +2,10 @@
 id: US-001
 titulo: Crear la bóveda y abrirla con la frase maestra
 epica: EPIC-01
-estado: detallada
+estado: planeada
 actualizado: 2027-01-01
 detallada: 2026-12-31
-planeada: 2026-12-31
+planeada: 2027-01-01
 terminada:
 pasos-completados: []
 ---

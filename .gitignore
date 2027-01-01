@@ -2,6 +2,7 @@
 
 .vscode
 .venv
+docs/temp
 
 # Desktop (.NET / WinUI 3)
 

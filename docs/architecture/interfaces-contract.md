@@ -46,14 +46,14 @@ Valen para todas las interacciones:
 - **Volver a pedir lo que abre la bóveda:** INT-07, INT-08 e INT-09 lo piden aunque esté abierta, para que alguien que encuentre el dispositivo abierto no pueda dejar fuera al usuario.
 - **Todo o nada:** si una interacción termina en error, no cambia nada, salvo los cambios que ella misma indique para ese caso.
 - **Guardado:** una interacción que cambia algo solo responde bien cuando el cambio ya quedó guardado en el dispositivo (RNF-10).
-- **Bóveda a medio quitar:** mientras el acceso es QUITANDO, solo responden INT-01 y INT-42. Las demás responden ERR-ESTADO-NO-PERMITE.
+- **Bóveda a medio quitar:** mientras el acceso es QUITANDO, solo responden INT-01 y INT-42, y sigue funcionando la limpieza de lo copiado (INT-22). Las demás responden ERR-ESTADO-NO-PERMITE.
 
 ### 3.1. Acceso a la bóveda
 
 #### INT-01: Consultar el estado del dispositivo
 
-- **Qué hace:** dice si hay una bóveda en el dispositivo, si está abierta, cómo está la conexión con la nube personal y cuántos cambios faltan por enviar.
-- **Origen:** RF-06, RF-47, RF-54, RF-55, RF-71
+- **Qué hace:** dice si hay una bóveda en el dispositivo, si está abierta, cómo está la conexión con la nube personal, cuántos cambios faltan por enviar y si quedó un dato copiado sin limpiar.
+- **Origen:** RF-06, RF-47, RF-54, RF-55, RF-71, RF-77
 - **Canal y rol:** Aplicación y navegador web, usuario, con la bóveda abierta o no
 - **Se activa cuando:** el usuario entra al sistema o cambia alguno de esos datos.
 - **Cambios en el modelo:** Ninguno.
@@ -69,6 +69,7 @@ salida {
   exigeArchivoLlave:  si-no           // Si hay que pedir el archivo-llave para abrir. Vacío si no hay bóveda o la copia está alterada.
   aperturaCambiada:   si-no           // Sí: el dispositivo sabe que lo que abre la bóveda cambió en otro (numeroSinAdoptar tiene valor). Aquí se abre todavía con lo anterior.
   cambiosPendientes:  entero          // Cuántos cambios no han llegado a la nube personal. No dice cuáles.
+  copiadoSinLimpiar:  si-no           // Sí: pasó el tiempo y no se pudo quitar el dato copiado, o al iniciar el sistema quedaba uno por limpiar. Se avisa hasta que se limpie (INT-22). No dice qué dato es.
 }
 ```
 
@@ -543,12 +544,14 @@ salida {
 #### INT-21: Copiar un dato
 
 - **Qué hace:** copia un dato de una credencial activa, con su valor actual o uno anterior, para que el usuario lo pegue en otra aplicación.
-- **Origen:** RF-23, RF-27
+- **Origen:** RF-23, RF-27, RF-79
 - **Canal y rol:** Aplicación y navegador web, usuario, con la bóveda abierta. El dato lo recibe la otra aplicación.
 - **Se activa cuando:** el usuario pide copiar un dato.
-- **Cambios en el modelo:** Ninguno.
-- **Si se repite:** lo copiado se reemplaza y el tiempo de limpieza vuelve a empezar.
-- **Errores:** ERR-DATOS-INVALIDOS, ERR-NO-EXISTE, ERR-BORRADA, ERR-BOVEDA-CERRADA, ERR-NO-SE-ENTREGO
+- **Cambios en el modelo:** en el Dispositivo, `copiadoPorLimpiar` pasa a sí justo antes de copiar. Si la copia no llega a hacerse, vuelve al valor que tenía.
+- **Si se repite:** lo copiado se reemplaza y el tiempo de limpieza vuelve a empezar. Si había un dato sin limpiar, el nuevo ocupa su lugar: el aviso se quita y `copiadoPorLimpiar` sigue en sí.
+- **Errores:** ERR-DATOS-INVALIDOS, ERR-NO-EXISTE, ERR-BORRADA, ERR-BOVEDA-CERRADA, ERR-NO-SE-ENTREGO, ERR-NO-SE-GUARDO
+
+Si `copiadoPorLimpiar` no se puede guardar, no copia nada y responde ERR-NO-SE-GUARDO: sin esa marca, un cierre de golpe dejaría el dato copiado sin que el sistema lo supiera. El usuario puede ver el dato en la credencial (INT-14).
 
 ```text
 entrada {
@@ -558,7 +561,8 @@ entrada {
 }
 
 salida al usuario {
-  segundosLimpieza:  entero  // En cuánto tiempo se limpiará.
+  segundosLimpieza:  entero  // En cuánto tiempo se limpiará. En el navegador web, en cuánto se intentará.
+  puedeQuedar:       si-no   // Sí en el navegador web, cada vez: se advierte que el dato puede quedar copiado. No pide confirmación.
 }
 
 salida a la otra aplicación {
@@ -568,19 +572,33 @@ salida a la otra aplicación {
 
 #### INT-22: Limpiar lo copiado
 
-- **Qué hace:** quita el dato copiado, solo si sigue siendo el que copió el sistema. Si el usuario copió otra cosa después, no la toca.
-- **Origen:** RF-24, RNF-06
+- **Qué hace:** quita el dato que copió el sistema. Si no lo logra a tiempo, avisa al usuario y lo intenta de nuevo en su siguiente acción.
+- **Origen:** RF-24, RF-77, RF-78, RNF-06
 - **Canal y rol:** Tarea automática, con la bóveda abierta o no
-- **Se activa cuando:** pasan `segundosLimpieza` desde la copia, aunque la bóveda se haya bloqueado antes, o cuando se cierra el sistema.
-- **Cambios en el modelo:** Ninguno.
+- **Se activa cuando:** pasan `segundosLimpieza` desde la copia, aunque la bóveda se haya bloqueado antes; cuando se cierra el sistema; cuando el usuario confirma que quita la bóveda (INT-42); o, si quedó un dato sin limpiar, en la siguiente acción del usuario en el sistema.
+- **Cambios en el modelo:** en el Dispositivo, `copiadoPorLimpiar` pasa a no cuando el dato se limpia o se comprueba que el usuario copió otra cosa después. Si la limpieza falla, sigue en sí.
 - **Si se repite:** no hay nada que limpiar y no hace nada.
 - **Errores:** Ninguno.
+
+Qué se limpia:
+
+- **Lo copiado sigue siendo del sistema:** se quita.
+- **El usuario copió otra cosa después:** no se toca, y ya no queda nada por limpiar.
+- **No se puede saber:** se quita de todos modos. Es peor dejar una contraseña copiada que borrar otro texto.
+
+Si la limpieza falla, INT-01 responde `copiadoSinLimpiar` en sí, y el aviso está a la vista cuando el usuario vuelve al sistema. Cuenta como acción cualquier pulsación o tecla dentro del sistema, también con la bóveda bloqueada; volver a él sin tocar nada no cuenta. Si esa limpieza también falla, el aviso sigue y se intenta en la acción siguiente.
+
+Si el sistema se cierra de golpe antes de limpiar, al volver encuentra `copiadoPorLimpiar` en sí: sabe que quedó algo por limpiar, pero no qué dato era, porque nunca lo guarda. Avisa y lo limpia igual que cuando la limpieza falla. Como no puede saber si lo copiado sigue siendo suyo, lo quita de todos modos.
+
+Si el dato se limpia pero no se puede guardar que ya no queda nada, `copiadoPorLimpiar` sigue en sí. Al volver a iniciar el sistema, se avisa y se limpia otra vez.
+
+Al quitar la bóveda no hay reintentos: si la limpieza falla, avisa INT-42.
 
 ```text
 entrada: nada
 
 salida {
-  limpiado:  si-no  // No: el equipo no dejó limpiarlo. Se avisa al usuario para que lo haga a mano.
+  limpiado:  si-no  // Sí: el dato del sistema ya no está copiado. No: el equipo no dejó limpiarlo; se avisa y se reintenta.
 }
 ```
 
@@ -1102,14 +1120,16 @@ salida {
 #### INT-42: Quitar la bóveda del dispositivo
 
 - **Qué hace:** quita de este dispositivo todo lo que el sistema guardó en él. No toca la copia de la nube personal ni las de los demás dispositivos.
-- **Origen:** RF-74, RF-75, RF-76, RNF-18
+- **Origen:** RF-24, RF-74, RF-75, RF-76, RF-77, RNF-18
 - **Canal y rol:** Aplicación y navegador web, usuario, con la bóveda abierta o no y sin pedir la frase maestra. Tarea automática, solo para terminar lo que se interrumpió.
 - **Se activa cuando:** el usuario lo pide, o se inicia el sistema y el acceso es QUITANDO.
-- **Cambios en el modelo:** el acceso pasa a QUITANDO y, al terminar, a SIN_BOVEDA. La conexión pasa a SIN_CONECTAR. Se quitan la copia, `accesoNube`, los cambios pendientes y los ajustes.
+- **Cambios en el modelo:** el acceso pasa a QUITANDO y, al terminar, a SIN_BOVEDA. La conexión pasa a SIN_CONECTAR. Se quitan la copia, `accesoNube`, los cambios pendientes, los ajustes y, al final, `copiadoPorLimpiar`.
 - **Si se repite:** si no queda nada guardado, responde lo mismo. En QUITANDO, continúa donde iba.
 - **Errores:** ERR-FALTA-CONFIRMAR, ERR-NO-SE-QUITO
 
 Antes de quitar nada se intenta enviar los cambios pendientes, si la bóveda está ABIERTA y la conexión CONECTADA. Lo que se envíe queda enviado aunque el usuario cancele. Si está BLOQUEADA y hay pendientes, el detalle de ERR-FALTA-CONFIRMAR ofrece abrirla primero.
+
+Si `copiadoPorLimpiar` está en sí cuando el usuario confirma, lo copiado se limpia en ese momento, sin esperar el plazo. Si la limpieza falla, no es un error: se termina de quitar todo y la salida lo avisa, porque el sistema ya no lo recordará ni lo volverá a intentar. Si el proceso se interrumpió antes, la limpieza se intenta al volver a iniciar el sistema y el aviso se muestra entonces.
 
 ```text
 entrada {
@@ -1119,7 +1139,8 @@ entrada {
 }
 
 salida {
-  acceso:  EstadoAcceso  // SIN_BOVEDA.
+  acceso:              EstadoAcceso  // SIN_BOVEDA.
+  puedeQuedarCopiado:  si-no         // Sí: no se pudo limpiar el dato copiado. Se pide al usuario que copie otra cosa encima. No dice qué dato es.
 }
 ```
 
@@ -1171,6 +1192,7 @@ error {
 | INT-04, INT-07, INT-08, INT-09, INT-36 | Comprobar una frase maestra tarda al menos 0,5 segundos en el dispositivo donde se creó o se reforzó la bóveda. | No se puede acelerar. No hay un máximo de intentos (RF-05). | RNF-03 |
 | INT-10 | Bloqueo de 1 a 30 minutos. | Se rechaza con ERR-DATOS-INVALIDOS. | RNF-05 |
 | INT-10 | Limpieza de 10 a 60 segundos. | Se rechaza con ERR-DATOS-INVALIDOS. | RNF-06 |
+| INT-22 | El dato copiado se limpia a los `segundosLimpieza`. En el navegador web se intenta, pero no se garantiza. | Se avisa con INT-01 y se limpia en la siguiente acción del usuario. | RNF-06 |
 | INT-35 | Con conexión y la bóveda abierta, un cambio llega a la nube personal en 30 segundos o menos, y a otro dispositivo con la bóveda abierta en 2 minutos o menos. | El cambio sigue pendiente, se muestra en INT-01 y se reintenta. | RNF-13 |
 
 Los tiempos de abrir (RNF-11) y de buscar (RNF-12) son metas de rendimiento, no límites de uso: superarlos no cambia la respuesta.

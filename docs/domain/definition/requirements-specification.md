@@ -52,7 +52,10 @@ pasos-completados: []
 | RF-22 | **Mover una credencial de grupo:** el sistema debe permitir que el usuario ponga una credencial en un grupo o la pase a otro. | 2.1, 3.1 | esencial |
 | RF-63 | **Borrar un grupo:** el sistema debe quitar el grupo que el usuario borre y conservar sus credenciales, que quedan sin grupo. | 2.1, 3.1 | esencial |
 | RF-23 | **Copiar un dato:** el sistema debe copiar el dato de una credencial que el usuario elija para usarlo en otra aplicación. | 2.1, 4.1 | esencial |
-| RF-24 | **Limpiar lo copiado:** el sistema debe quitar automáticamente el dato copiado después de un tiempo breve. | 2.1 | esencial |
+| RF-24 | **Limpiar lo copiado:** el sistema debe quitar automáticamente el dato copiado después de un tiempo breve. En un navegador web debe intentarlo, pero no puede garantizarlo. | 2.1 | esencial |
+| RF-77 | **Avisar que el dato sigue copiado:** el sistema debe avisar al usuario cuando no pudo quitar a tiempo el dato copiado. | 2.1 | esencial |
+| RF-78 | **Limpiar más tarde lo copiado:** el sistema debe quitar el dato que no pudo limpiar a tiempo en la siguiente acción del usuario en el sistema. | 2.1 | esencial |
+| RF-79 | **Advertir al copiar en el navegador web:** el sistema debe advertir, cada vez que el usuario copie un dato en un navegador web, que ese dato puede quedar copiado. | 2.1 | posterior |
 | RF-25 | **Autocompletar:** el sistema debe entregar el usuario y la contraseña de una credencial a otra aplicación sin que el usuario los copie. | 2.1 | posterior |
 
 ### 1.3. Historial y eliminación definitiva
@@ -130,7 +133,7 @@ pasos-completados: []
 | RNF-03 | Seguridad | Comprobar una frase maestra tarda al menos 0,5 segundos en el dispositivo donde se creó o se reforzó la bóveda, para frenar a quien intente adivinarla. | REG-07 | esencial |
 | RNF-04 | Seguridad | Se considera débil una contraseña o frase maestra que, según una estimación, se adivina en menos de 100 billones (10^14) de intentos. | 2.1 | esencial |
 | RNF-05 | Seguridad | La bóveda se bloquea tras 5 minutos sin uso. El usuario puede ajustar ese tiempo entre 1 y 30 minutos, pero no desactivarlo. | 4.1 | esencial |
-| RNF-06 | Seguridad | El dato copiado se limpia a los 20 segundos. El usuario puede ajustar ese tiempo entre 10 y 60 segundos. | 2.1 | esencial |
+| RNF-06 | Seguridad | El dato copiado se limpia a los 20 segundos. El usuario puede ajustar ese tiempo entre 10 y 60 segundos. En un navegador web, ese plazo se intenta cumplir, pero no se garantiza. En cualquier plataforma, si la limpieza falla, el aviso está a la vista cuando el usuario vuelve al sistema y el dato se limpia en su primera acción. | 2.1 | esencial |
 | RNF-07 | Privacidad | El tamaño visible de la bóveda solo cambia por escalones. Dos bóvedas del mismo escalón tienen exactamente el mismo tamaño, aunque contengan distinta cantidad de credenciales. | REG-03 | esencial |
 | RNF-08 | Privacidad | El sistema solo se comunica con la nube personal del usuario y no envía datos a ningún otro servicio. | Misión, RES-01 | esencial |
 | RNF-09 | Integridad | Cambiar un solo byte en cualquier parte de una copia de la bóveda basta para que esa copia no se abra ni se una. | REG-05 | esencial |

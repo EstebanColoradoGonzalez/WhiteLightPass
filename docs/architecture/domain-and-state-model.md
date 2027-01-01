@@ -124,8 +124,8 @@ parte ValorEliminado {                                           // Existe solo 
 
 ### 2.5. Dispositivo
 
-- **Qué representa:** un equipo desde el que el usuario abre la bóveda, con su propia copia si ya la tiene, su conexión con la nube personal y sus ajustes de bloqueo y de limpieza de lo copiado.
-- **Origen:** definición 3.1, RF-07, RF-08, RF-24, RF-41 a RF-48, RF-54, RF-55, RF-62, RF-66 a RF-76, RNF-05, RNF-06, RNF-18.
+- **Qué representa:** un equipo desde el que el usuario abre la bóveda, con su propia copia si ya la tiene, su conexión con la nube personal, sus ajustes de bloqueo y de limpieza de lo copiado, y si queda un dato copiado por limpiar.
+- **Origen:** definición 3.1, RF-07, RF-08, RF-24, RF-41 a RF-48, RF-54, RF-55, RF-62, RF-66 a RF-78, RNF-05, RNF-06, RNF-18.
 - **Reglas que hace cumplir:** REG-02, REG-08.
 
 ```text
@@ -134,6 +134,7 @@ entidad Dispositivo {
   conexion:              EstadoConexion    obligatorio, inicial = SIN_CONECTAR  // Ver 5.4.
   minutosBloqueo:        entero            obligatorio, inicial = 5   // Tiempo sin uso antes de bloquear. De 1 a 30.
   segundosLimpieza:      entero            obligatorio, inicial = 20  // Tiempo antes de limpiar lo copiado. De 10 a 60.
+  copiadoPorLimpiar:     si-no             obligatorio, inicial = no  // Sí: el sistema copió un dato y todavía no consta que se haya limpiado. No guarda el contenido, ni qué dato es, ni de qué credencial.
   accesoNube:            texto             opcional                   // [sensible] Permiso que da la nube personal a este dispositivo. Vacío si no está conectado.
   proteccionConfirmada:  identificador     opcional                   // Última proteccion que este dispositivo usó y que estaba también en la nube personal. Si la de la nube ya es otra, alguien la cambió antes.
   numeroConfirmado:      entero            opcional                   // numeroProteccion de proteccionConfirmada. Si el de la nube es menor, esa copia es antigua. Vacío si proteccionConfirmada lo está.
@@ -143,6 +144,12 @@ entidad Dispositivo {
 ```
 
 - **`numeroSinAdoptar` se conserva** aunque la nube personal se desconecte, o su copia falte o se altere. Se vacía al quitar la bóveda del dispositivo, y también cuando el dispositivo adopta una protección de la nube con ese número o uno mayor, o cuando su copia queda como la vigente en la nube con una frase maestra nueva.
+- **`copiadoPorLimpiar` se guarda** para que un cierre de golpe no haga olvidar que quedó un dato copiado (RF-77, RF-78, RNF-06):
+  - **Pasa a sí** justo antes de copiar. Si se marcara después, un cierre de golpe entre los dos pasos dejaría el dato copiado sin que el sistema lo supiera. Si la copia no llega a hacerse, vuelve al valor que tenía.
+  - **Sigue en sí** si la limpieza falla o si el usuario copia otro dato desde el sistema.
+  - **Vuelve a no** cuando el dato se limpia, o cuando se comprueba que el usuario copió otra cosa después.
+  - **No dice si el plazo ya venció.** Mientras el sistema funciona, lo sabe sin guardarlo. Si al iniciar encuentra el valor en sí, da el plazo por vencido: avisa y limpia en la primera acción del usuario.
+  - **No depende de la bóveda:** se conserva al bloquearla, al empezar una nueva o al pasar a otra.
 - **Al empezar una bóveda nueva o pasar a otra,** `proteccionConfirmada`, `numeroConfirmado` y `numeroSinAdoptar` de la anterior se vacían, porque no sirven para comparar con otra bóveda.
 - **Al quitar la bóveda del dispositivo** (RF-74) no queda en él ningún dato de esta entidad, tampoco los ajustes ni `accesoNube` (RNF-18). Si se vuelve a usar el sistema, empieza con los datos iniciales de 6.1. Antes se intenta enviar los `pendientes`; los que no se puedan enviar se pierden, si el usuario lo confirma (RF-75).
 
@@ -270,15 +277,21 @@ El usuario no puede recuperar a mano un grupo borrado: ningún requisito lo pide
 | ABIERTA | El usuario la bloquea, pasa el tiempo sin uso o se cierra el sistema | BLOQUEADA | Los cambios confirmados ya están guardados (RNF-10). |
 | ABIERTA, BLOQUEADA o COPIA_ALTERADA | El usuario quita la bóveda de este dispositivo | QUITANDO | Se cumple la regla para quitar la bóveda, abajo. |
 | ABIERTA, BLOQUEADA o COPIA_ALTERADA | El usuario cancela antes de confirmar | El mismo | No se quita nada. Los cambios que ya se enviaron quedan enviados. |
-| QUITANDO | Termina de quitarse lo guardado | SIN_BOVEDA | No queda nada de lo que el sistema guardó (RNF-18). |
+| QUITANDO | Termina de quitarse lo guardado | SIN_BOVEDA | No queda nada de lo que el sistema guardó (RNF-18). Antes se cumple la regla de lo copiado al quitar, abajo. |
 | QUITANDO | El proceso falla o se interrumpe | QUITANDO | No se puede cancelar. Al volver a iniciar el sistema, se termina antes de permitir otra cosa. |
-| SIN_BOVEDA | El usuario quita lo que quede guardado, como la conexión o los ajustes | SIN_BOVEDA | No hay copia ni cambios que perder. |
+| SIN_BOVEDA | El usuario quita lo que quede guardado, como la conexión o los ajustes | SIN_BOVEDA | No hay copia ni cambios que perder. Se cumple la regla de lo copiado al quitar, abajo. |
 
 **Regla para quitar la bóveda.** Antes de pasar a QUITANDO (RF-74 a RF-76):
 
 - **Cambios pendientes:** si la bóveda está ABIERTA y el dispositivo CONECTADA, se intenta enviarlos. En los demás casos no se pueden enviar: si está BLOQUEADA, se ofrece abrirla antes; con COPIA_ALTERADA no hay forma. Si queda alguno, se dice cuántos se perderán y el usuario debe confirmarlo.
 - **Única copia:** si no se puede comprobar en ese momento que hay una copia sana de esta bóveda en la nube personal, se advierte que puede perderse para siempre y el usuario debe confirmarlo. Pasa sin conexión a internet, o si la conexión está SIN_CONECTAR, NUBE_ALTERADA o NUBE_SIN_COPIA.
 - **Sin frase maestra:** quitar la bóveda no exige entregarla, porque no muestra ningún secreto.
+
+**Regla de lo copiado al quitar.** Si `copiadoPorLimpiar` está en sí cuando el usuario confirma que quita la bóveda o lo que quede guardado:
+
+- **Se limpia en ese momento,** sin esperar el plazo.
+- **Si la limpieza falla,** se termina de quitar todo igual y se avisa al usuario que el dato puede seguir copiado, para que copie otra cosa encima. El sistema ya no lo recuerda ni lo vuelve a intentar.
+- **`copiadoPorLimpiar` es lo último que se quita.** Así, si el proceso se interrumpe, al volver a iniciar el sistema todavía se intenta limpiar.
 
 ### 5.4. Dispositivo: conexión con la nube personal
 
@@ -330,7 +343,7 @@ Al sincronizar se comparan los cambios de las dos copias: todo el que falte en l
 ### 6.1. Datos iniciales
 
 - **Bóveda, Credencial, Grupo y Cambio:** ninguno. La bóveda nace vacía, sin grupos de ejemplo.
-- **Dispositivo:** uno, con bloqueo a los 5 minutos, limpieza a los 20 segundos, SIN_BOVEDA y SIN_CONECTAR.
+- **Dispositivo:** uno, con bloqueo a los 5 minutos, limpieza a los 20 segundos, nada copiado por limpiar, SIN_BOVEDA y SIN_CONECTAR.
 
 ### 6.2. Volumen y retención
 

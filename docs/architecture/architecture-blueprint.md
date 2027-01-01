@@ -1,8 +1,8 @@
 ---
-estado: aprobado
+estado: borrador
 actualizado: 2026-12-31
 aprobado: 2026-12-31
-pasos-completados: []
+pasos-completados: [step-01-preparar, step-02-tecnologia]
 ---
 
 # Blueprint de arquitectura: WhiteLightPass
@@ -106,11 +106,12 @@ Versiones comprobadas el 2026-12-31 en los registros oficiales de cada una.
 | Android: tareas en segundo plano | kotlinx-coroutines | 1.11.0 | Forma habitual en Kotlin; permite simular el reloj en las pruebas. |
 | Android: JSON | kotlinx-serialization-json | 1.13.0 | Lee y escribe el contenido de la copia. En Windows y en la web ya viene incluido. |
 | Android: cifrado | lazysodium-android, sobre libsodium | 5.2.0 | ADR-005. Compatible con las páginas de memoria de 16 KB de los teléfonos recientes. |
-| Android: puente con libsodium | JNA | 5.17.0 | La exige lazysodium-android, en esa versión. |
+| Android: puente con libsodium | JNA | 5.17.0 | La exige lazysodium-android, en esa versión. Se pide en su formato para Android (`aar`) y se excluye la que lazysodium-android trae por su cuenta, porque con las dos la aplicación no se construye. |
 | Android: permiso de Google | play-services-auth | 22.0.0 | Renueva el permiso sin servidor. Google Drive se usa con peticiones HTTPS directas. |
 | Android: archivo de KeePass2 | kotpass | 0.13.0 | Lee el formato de KeePass2. |
 | Android: fuerza de las contraseñas | zxcvbn4j | 1.9.0 | Estima los intentos que pide RNF-04. |
 | Android: pruebas | JUnit 4 y AndroidX Test | 4.13.2 y 1.3.0 | Ya están en el proyecto; AndroidX Test las ejecuta también en el teléfono. |
+| Android: cifrado en las pruebas del PC | lazysodium-java, sobre libsodium | 5.2.0 | Solo para pruebas; no llega a la aplicación instalada. lazysodium-android no trae libsodium para el PC, y las pruebas usan el cifrado real. |
 | Web: base | Angular | 22.3.4 | Con soporte hasta junio de 2028. La versión 20 del proyecto actual ya no lo tiene. Sin ejecución en servidor. |
 | Web: lenguaje | TypeScript | 6.0 | Angular 22 todavía no admite la 7. |
 | Web: librería que exige Angular | rxjs | 7.8.2 | Angular la necesita para funcionar. El estado usa signals (ADR-012). |

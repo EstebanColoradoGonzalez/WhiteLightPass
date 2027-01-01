@@ -11,7 +11,7 @@
 | 2 | [Especificación de requisitos](domain/definition/requirements-specification.md) | aprobado | 2026-12-31 |
 | 3 | [Modelo de dominio y estado](architecture/domain-and-state-model.md) | aprobado | 2026-12-31 |
 | 4 | [Contrato de interfaces](architecture/interfaces-contract.md) | aprobado | 2026-12-31 |
-| 5 | [Blueprint de arquitectura](architecture/architecture-blueprint.md) | aprobado | 2026-12-31 |
+| 5 | [Blueprint de arquitectura](architecture/architecture-blueprint.md) | borrador | 2026-12-31 |
 | 6 | [Estándares de código](architecture/coding-standards.md) | aprobado | 2026-12-31 |
 | 7 | [Mapa de historias](domain/stories/story-mapping-index.md) | aprobado | 2026-12-31 |
 

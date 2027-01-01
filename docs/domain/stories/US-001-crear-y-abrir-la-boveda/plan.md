@@ -1,0 +1,351 @@
+# Plan: US-001 Crear la bóveda y abrirla con la frase maestra
+
+> Cómo se construye [story.md](./story.md). Se aprueba antes de escribir código. **Este plan todavía no está aprobado:** lo impiden sus dudas abiertas.
+
+## 1. Enfoque
+
+Cada aplicación se construye por separado, con las mismas piezas y los mismos nombres. Las une el formato de la copia (1.1) y los casos de `shared-test-cases/vault-file/`, que las tres deben resolver igual.
+
+- **Iniciar:** COM-12 lee los datos del dispositivo y mira si hay una copia. COM-03 decide el acceso y COM-02 lo ofrece a las pantallas: sin copia, la bienvenida; con copia, la apertura.
+- **Crear:** la pantalla comprueba que las dos frases coincidan. COM-03 valida que la frase no esté vacía, pide las advertencias que falten, mide las pasadas y calcula la clave. COM-11 arma la copia con un historial vacío de COM-10 y COM-12 la guarda. Solo entonces se ve la lista.
+- **Abrir:** COM-03 valida la frase y las advertencias, y pide la copia a COM-12. COM-11 la revisa, calcula la clave, la compara con el comprobador y descifra. El historial queda en COM-10 y se ve la lista.
+- **Cerrar:** COM-03 borra la clave y suelta el historial. El acceso vuelve a BLOQUEADA.
+
+**Piezas principales:**
+
+| Pieza | Componente | Responsabilidad | Nueva o existente |
+|-------|------------|-----------------|-------------------|
+| `VaultFile` | COM-11 | Escribir y leer la copia según 1.1, y decir si está sana. Recibe los datos al azar y las pasadas; no usa reloj. | Nueva |
+| `VaultKey` | COM-11 | Calcular la clave y el comprobador, y guardarla en memoria protegida hasta bloquear. | Nueva |
+| `History` y `Change` | COM-10 | Tener en la memoria los cambios. En esta historia la lista está vacía, salvo en los casos compartidos. | Nueva |
+| `DeviceStorage` | COM-12 | Interfaz para leer y escribir la copia y los datos del dispositivo, completos o nada. Versión real por plataforma y otra en la memoria para pruebas. | Nueva |
+| `DeviceData` | COM-12 | Los campos del Dispositivo con los nombres de EST-42, sin `cloudAccess`. | Nueva |
+| `Access` | COM-03 | Crear, abrir y bloquear. Único dueño de la bóveda abierta y del acceso. | Nueva |
+| `KeyCalibration` | COM-03 | Elegir las pasadas de Argon2id midiendo el tiempo. | Nueva |
+| `Clock` | COM-03 | Interfaz del reloj. En Windows es `TimeProvider`, que ya viene en .NET. | Nueva; en Windows, existente |
+| `Device` | COM-02 | Responder INT-01. | Nueva |
+| `Result`, `ErrorCode` y `ErrorMessages` | Comunes a los COM | Resultado propio, catálogo de errores del contrato y sus mensajes en un solo archivo. | Nuevas |
+| Bienvenida, creación, apertura y lista vacía | COM-01 | Las pantallas de la sección 6 de la historia, con su diálogo de advertencias. | Nuevas |
+
+### 1.1. Formato de la copia, versión 1
+
+T1 lo escribe así en `shared-test-cases/vault-file/FORMAT.md`. No queda nada por decidir al programarlo.
+
+**Convenciones**
+
+- Los enteros no tienen signo y van con el byte mayor primero.
+- Un UUID ocupa 16 bytes, en el mismo orden en que se lee su texto. En C#, `Guid.ToByteArray(bigEndian: true)`.
+- "ASCII" es el texto sin comillas, sin byte final de cierre y sin su longitud delante.
+- `‖` significa "seguido de". `BLAKE2b-256(clave, mensaje)` es BLAKE2b con 32 bytes de salida, sin sal ni personalización. "Sin clave" es la forma normal de la huella.
+
+**Partes del archivo**
+
+| Posición | Bytes | Dato | Valor |
+|----------|-------|------|-------|
+| 0 | 8 | `signature` | ASCII `WLPVAULT`: `57 4C 50 56 41 55 4C 54` |
+| 8 | 2 | `formatVersion` | 1 |
+| 10 | 16 | `vaultId` | UUID versión 4 |
+| 26 | 1 | `requiresKeyFile` | 0 no, 1 sí. En esta historia, siempre 0 |
+| 27 | 4 | `protectionLevel` | Empieza en 1 |
+| 31 | 16 | `protectionId` | UUID versión 4 |
+| 47 | 4 | `protectionNumber` | Empieza en 1 |
+| 51 | 4 | `replacedProtectionNumber` | 0 si no reemplazó ninguna |
+| 55 | 16 | `keySalt` | Al azar, nuevo en cada protección |
+| 71 | 4 | `keyPasses` | De 3 a 2.147.483.647 |
+| 75 | 32 | `keyCheck` | Ver "Claves" |
+| 107 | 24 | `nonce` | Al azar, nuevo en cada guardado |
+| 131 | 2 | Cantidad de `previousFileIds` | 0 en esta historia |
+| 133 | variable | Cada ID de `previousFileIds` | Longitud en bytes (2) ‖ ID en UTF-8 |
+| `H` | `N` − `H` − 48 | Contenido cifrado | Ver "Contenido" |
+| `N` − 48 | 16 | Código de autenticación | El que entrega XChaCha20-Poly1305 |
+| `N` − 32 | 32 | `checksum` | Ver "Suma" |
+
+- `H` es el tamaño de la marca y la cabecera: 133 más, por cada ID previo, 2 y sus bytes.
+- `N` es el tamaño del archivo.
+
+**Claves**
+
+1. **Frase:** cada sustituto Unicode suelto (medio carácter, entre U+D800 y U+DFFF) se cambia por U+FFFD; después se lleva a NFC y se codifica en UTF-8, sin marca inicial. No se quitan espacios. Se fija lo primero porque cada lenguaje trata distinto ese caso.
+2. **`rootKey`** = Argon2id versión 1.3, con la frase como contraseña, `keySalt` como sal, `keyPasses` pasadas, 67.108.864 bytes de memoria, un hilo y 32 bytes de salida.
+3. **`accessKey`:**
+   - Sin archivo-llave: es `rootKey`.
+   - Con archivo-llave: `BLAKE2b-256(rootKey, "WhiteLightPass/v1/key-file" ‖ BLAKE2b-256(sin clave, bytes del archivo-llave))`. Queda definido aquí y se construye en US-013.
+4. **`encryptionKey`** = `BLAKE2b-256(accessKey, "WhiteLightPass/v1/encryption-key")`.
+5. **`keyCheck`** = `BLAKE2b-256(accessKey, "WhiteLightPass/v1/key-check")`.
+
+Las tres etiquetas van en ASCII. En los pasos 4 y 5 el mensaje es solo la etiqueta. `keyCheck` se compara en tiempo constante. `rootKey` y `accessKey` se borran en cuanto se usan.
+
+**Contenido**
+
+- Es JSON en UTF-8, sin marca inicial ni espacios fuera de los textos, con dos miembros en este orden: `{"changes":[…],"padding":"…"}`.
+- Cada cambio lleva siempre todos sus campos, en este orden: `id`, `type`, `credentialId`, `groupId`, `timestamp`, `previousChangeIds`, `values` (cada uno, `field` y `content`) y `erasedValues` (cada uno, `changeId` y `field`). Los UUID van en texto y minúsculas.
+- Cada librería puede escapar los caracteres del JSON a su manera: lo que se compara son los datos leídos. Por eso el relleno se calcula después de escribir el JSON.
+
+**Relleno**
+
+1. `B` son los bytes del JSON completo con `"padding":""`.
+2. `N` es el menor entre 1.048.576, 2.097.152, 4.194.304 y así, al doble cada vez, que cumple `H + B + 48 ≤ N`.
+3. `padding` es el carácter `0` (byte `30`) repetido `N − H − B − 48` veces. Puede ser cero.
+
+Comprobación con una bóveda nueva: `H` = 133, `B` = 27 y `N` = 1.048.576, así que el relleno mide 1.048.368.
+
+**Cifrado**
+
+- XChaCha20-Poly1305 en su forma IETF, la de `crypto_aead_xchacha20poly1305_ietf_encrypt`, con `encryptionKey` y `nonce`.
+- **Datos autenticados sin cifrar:** los bytes de 0 a `H` − 1, tal como están en el archivo: marca, cabecera completa, `nonce` y archivos previos.
+- El resultado es el contenido cifrado, del mismo largo que el JSON, y justo después sus 16 bytes de autenticación.
+
+**Suma**
+
+`checksum` = `BLAKE2b-256(sin clave, bytes de 0 a N − 33)`. Incluye el código de autenticación. En toda versión futura seguirá siendo los últimos 32 bytes y cubriendo todo lo anterior, para distinguir un archivo dañado de uno más nuevo.
+
+**Orden de lectura.** La primera condición que se cumple decide:
+
+| # | Condición | Resultado |
+|---|-----------|-----------|
+| 1 | `N` no es 1 MiB ni uno de sus dobles, `signature` no coincide o `checksum` no coincide | Alterada |
+| 2 | `formatVersion` es mayor que 1 | Versión más nueva |
+| 3 | `formatVersion` es 0, o la cabecera tiene un valor fuera de la tabla o no cabe en el archivo | Alterada |
+| 4 | `requiresKeyFile` es 1, hasta US-013 | Necesita una aplicación más nueva |
+| 5 | `keyCheck` no coincide | Frase incorrecta |
+| 6 | El cifrado no pasa su comprobación | Alterada |
+| 7 | El JSON no tiene exactamente los nombres y valores de EST-41, o el relleno tiene algo distinto de `0` | Alterada |
+| 8 | Ninguna de las anteriores | Abierta |
+
+### 1.2. Cuándo se detecta una copia alterada
+
+La copia **no se revisa al iniciar**, sino cuando el usuario entrega una frase:
+
+| Momento | Qué hace el sistema | ¿Admite la frase? |
+|---------|---------------------|-------------------|
+| Se inicia por primera vez después de la alteración | El acceso guardado es `LOCKED`. Muestra la apertura normal, porque aún no sabe que está alterada. | Sí |
+| El usuario entrega una frase y acepta las advertencias | Si falla la fila 1 o 3 de 1.1, responde ERR-COPIA-ALTERADA sin calcular la clave: pasa con cualquier frase. Si falla la 6 o la 7, solo se descubre con la frase correcta. | Es la última vez |
+| Justo después de descubrirlo | El acceso pasa a `TAMPERED_COPY` y se guarda. La apertura muestra el mensaje y quita el campo y el botón "Abrir". | No |
+| Se vuelve a iniciar | Lee `TAMPERED_COPY` y muestra el mismo mensaje desde el principio. No ofrece crear otra. | No |
+
+**Comprobado contra la historia:**
+
+- **Alcance de `story.md`:** pide que no se abra ni se modifique, y que la apertura muestre el mensaje, "también al volver a iniciar el sistema". Coincide. Coincide también con el cambio de BLOQUEADA a COPIA_ALTERADA "si al abrirla se descubre" (sección 5).
+- **QA-15, paso 1:** el byte cambiado a la mitad está en el contenido cifrado. El campo sigue disponible, la frase A se puede entregar, la suma no coincide y aparece el mensaje.
+- **QA-15, paso 2:** aparece el mismo mensaje sin pedir la frase.
+- **Copia igual byte por byte:** solo se escribe en los datos del dispositivo, que son otro archivo.
+- **CA-06:** los intentos sin límite valen para una copia sana. Una frase incorrecta nunca cambia el acceso.
+
+Si no se pudo guardar `TAMPERED_COPY`, el mensaje se muestra igual y se volverá a descubrir en el siguiente intento. US-014 reemplaza esta pantalla.
+
+Las filas 2 y 4 de 1.1 no son una copia alterada: responden ERR-ESTADO-NO-PERMITE, con el detalle de que hay que actualizar la aplicación, y no cambian el acceso. Lo mismo, con otro detalle, si el equipo no deja leer la copia.
+
+### 1.3. Guardado y arranque
+
+- **Lugar:** en Windows y Android, `vault.wlp` y `device.json`, en las carpetas del blueprint 7.1. En la web, la base `WhiteLightPass` de IndexedDB, con las claves `vault` y `device`.
+- **Escritura en Windows y Android:** se escribe `<nombre>.tmp` completo, se obliga a pasarlo al disco y se renombra encima del anterior. Si falla, se borra el `.tmp`.
+- **Escritura en la web:** una transacción con `durability: 'strict'`. Solo se da por guardado cuando termina la transacción.
+- **Al crear:** primero `device.json` con `LOCKED` y al final la copia, que es el momento en que la bóveda existe. Si la copia falla, se repone `device.json` y se responde ERR-NO-SE-GUARDO.
+- **Al iniciar manda la copia:** si no hay, el acceso es `NO_VAULT`, diga lo que diga `device.json`. Si hay, es `LOCKED`, salvo que `device.json` diga `TAMPERED_COPY`. Si `device.json` falta o no se entiende, se usan los datos iniciales del modelo 6.1. Así un corte entre las dos escrituras no deja un estado a medias.
+
+## 2. Reutilización
+
+Es la primera historia: el código actual es la plantilla inicial de cada herramienta, sin lógica. Las tres aplicaciones no comparten código (ADR-001).
+
+| Elemento | Decisión | Motivo |
+|----------|----------|--------|
+| `WhiteLightPassDesktop/App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `app.manifest`, `Assets/`, `Properties/` y el `.csproj` | Se usan; pasan a `WhiteLightPassDesktop/App/` | El blueprint (10) pide que el proyecto actual sea `App`. |
+| `WhiteLightPassDesktop/Package.appxmanifest` | Se quita | `App` no se empaqueta. |
+| `WhiteLightPassDesktop/WhiteLightPassDesktop.slnx` | Se usa | Se le agregan `Core` y `Tests`. |
+| Proyecto de `WhiteLightPassMobile/`, con su paquete, iconos y Gradle | Se usa | Solo cambian versiones y dependencias. |
+| `appcompat`, `material` y `espresso-core` en Android | Se quitan | No están en el blueprint. Las pantallas usan Compose. |
+| `WhiteLightPassMobile/app/src/main/res/xml/backup_rules.xml` y `data_extraction_rules.xml` | Se usan | Se completan para excluir todo de las copias de seguridad. |
+| Proyecto de `WhiteLightPassWeb/`, con `angular.json` y los `tsconfig` | Se usa | Solo cambian versiones y pruebas. |
+| `src/main.server.ts`, `src/server.ts`, `app.config.server.ts`, `app.routes.server.ts`, `@angular/ssr`, `@angular/platform-server`, Express, Karma y Jasmine en la web | Se quitan | No hay ejecución en servidor, y las pruebas usan Vitest. |
+| `app.html` de la web y las pruebas de ejemplo de las tres | Se reemplazan | Son la página y las pruebas de demostración. |
+| Libsodium: NSec, lazysodium-android y libsodium-wrappers-sumo | Se usan | ADR-005. No se escribe cifrado propio. |
+| Todas las piezas de la sección 1 | Se crean | No hay equivalente. |
+| `InMemoryDeviceStorage` y reloj simulado, uno por aplicación | Se crean una sola vez | Los necesitan las pruebas de acceso y de pantallas (EST-37). |
+| `docs_legacy/` | No se usa | Describe otro cifrado y otro formato. |
+
+## 3. Estándares que aplican
+
+| Regla | Aplica a |
+|-------|----------|
+| EST-01 a EST-06, EST-08 a EST-13 | Todo el código |
+| EST-07 | Los commits, si el usuario los pide |
+| EST-14, EST-28 | `ErrorCode` y `ErrorMessages`: T3, T10, T15 |
+| EST-15, EST-17, EST-18, EST-19, EST-31, EST-44 | Prueba de arquitectura: T2, T8. ESLint: T14 |
+| EST-16, EST-43 | T14 a T17 |
+| EST-20, EST-21, EST-37 | `DeviceStorage`, `Clock` y la conexión: T4 a T6, T11, T12, T15 a T17 |
+| EST-22 | T2, T8, T14 y las dudas abiertas |
+| EST-23, EST-24, EST-26 | T5, T6, T11, T12, T16, T17 |
+| EST-25 | T12 |
+| EST-27, EST-29 | T3 a T5, T10, T11, T15, T16 |
+| EST-30 | Los tipos con la frase, la clave y los cambios: T3, T5, T10, T11, T15, T16 |
+| EST-32 | La lectura de la copia y de `device.json`: T3, T4, T10, T11, T15 |
+| EST-33 a EST-35, EST-39 | Todas las pruebas |
+| EST-36, EST-41 | T1, T3, T10, T15, T19 |
+| EST-38 | Las medidas de QA-11 y QA-12 con disco real se ejecutan aparte |
+| EST-40 | T7, T13, T18 |
+| EST-42 | `DeviceData`: T4, T11, T15 |
+
+## 4. Tareas
+
+Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `WhiteLightPassMobile/`; y las de la web, de `WhiteLightPassWeb/`. En Android, `main/…`, `test/…` y `androidTest/…` son las carpetas de `app/src/` hasta el paquete `com/estebancoloradogonzalez/whitelightpassmobile/`. Salvo lo que la sección 2 dice que existe, los archivos se crean. Cada grupo se puede construir en un hilo aparte; Android y la web necesitan T1 y T3.
+
+### Común: formato
+
+- [ ] **T1. Escribir el formato y preparar los casos compartidos**: `shared-test-cases/vault-file/FORMAT.md`, `.gitattributes` en la raíz. Cubre: REG-01, REG-02. Pruebas: se usa en QA-14, QA-15, QA-17 y QA-20.
+  - `FORMAT.md` lleva 1.1 completo.
+  - Cada caso es una carpeta con `vault.wlp` y `case.json`: frases que abren, frases que no, cabecera y contenido esperados, y alteraciones. Cada alteración dice posición, valor nuevo, si se recalcula la suma y el resultado esperado. Así no se guarda un archivo de 1 MiB por cada una.
+  - `.gitattributes` marca `*.wlp` como binario.
+
+### CON-01: Aplicación de Windows
+
+- [ ] **T2. Preparar el proyecto**: `App/`, `Core/Core.csproj`, `Tests/Tests.csproj`, `WhiteLightPassDesktop.slnx`, `Directory.Build.props`, `.editorconfig`, `global.json` en la raíz, `.gitignore`, `Tests/Architecture/DependencyTests.cs`. Cubre: RNF-14. Pruebas: los comandos de Windows de los estándares (1.2) terminan bien.
+  - Primero se suben las versiones del blueprint (sección 3) y se comprueba que compila y abre una ventana. Después se divide.
+  - Solo se agregan las librerías que esta historia usa: Windows App SDK, BuildTools, CommunityToolkit.Mvvm, NSec y xUnit v3.
+  - `App` lleva `WindowsPackageType` en `None`. En `.gitignore`, `bin/` y `obj/` se excluyen también en las carpetas nuevas.
+- [ ] **T3. Construir la bóveda cifrada y el historial**: `Core/Result.cs`, `Core/ErrorCode.cs`, `Core/ErrorMessages.cs`, `Core/History/`, `Core/VaultFile/`, `shared-test-cases/vault-file/all-names/`. Cubre: CA-05, CA-06, REG-01, REG-07. Pruebas: QA-14, QA-15, QA-17, en `Tests/VaultFile/VaultFileTests.cs` y `SharedVaultCasesTests.cs`.
+  - Genera `all-names`, el caso de EST-41, con 3 pasadas: todos los campos, todos los tipos de cambio y datos, `protectionLevel` 2, `protectionNumber` 2, `replacedProtectionNumber` 1 y dos ID previos. Se revisa contra 1.1 antes de darlo por bueno.
+  - Sus alteraciones cubren un byte en cada dato de 1.1, con y sin la suma recalculada.
+- [ ] **T4. Construir el almacén**: `Core/Storage/DeviceStorage`, `FileDeviceStorage.cs` y `DeviceData.cs`; `Tests/Storage/`. Cubre: CA-04, CA-09, REG-02. Pruebas: QA-12, QA-19, en `FileDeviceStorageTests.cs` y `CrashDuringSaveTests.cs`. En C#, la interfaz se llama `IDeviceStorage`.
+- [ ] **T5. Construir el acceso y el estado del dispositivo**: `Core/Access/`, `Core/Device/`, `Tests/Access/`, `Tests/Device/`. Cubre: CA-01 a CA-06, CA-08, CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-12, QA-15, QA-16, en `AccessTests.cs`, `KeyCalibrationTests.cs`, `StoredSecretsTests.cs` y `DeviceTests.cs`.
+- [ ] **T6. Construir las pantallas y la ventana única**: `Core/Screens/`, `App/Program.cs`, `App/Screens/`, `App/Navigation/`, `App/Composition/`, `Tests/Screens/`. Cubre: CA-01 a CA-06, CA-10. Pruebas: QA-01, QA-02, QA-03, QA-07, QA-08, QA-12, QA-15 en los ViewModel; QA-06 y QA-13 a mano.
+  - `Program.cs` reemplaza el arranque generado: registra la instancia con `AppInstance` y, si ya hay otra, le pasa la activación y termina. La primera restaura su ventana y la trae al frente.
+  - Cerrar la ventana bloquea y termina el proceso.
+- [ ] **T7. Comprobar Windows completo**: `Tests/Access/KeyTimingMeasurement.cs`. Cubre: CA-08, RNF-08. Pruebas: QA-11, QA-18 y las comprobaciones a mano de 4.2. Formato, lint, pruebas y build en verde.
+
+### CON-02: Aplicación de Android
+
+- [ ] **T8. Preparar el proyecto**: `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`, `gradle/gradle-daemon-jvm.properties`, `build.gradle.kts`, `app/build.gradle.kts`, `.editorconfig`, `test/…/architecture/DependencyTest.kt`. Cubre: RNF-15. Pruebas: los comandos de Android de los estándares (1.2) terminan bien.
+  - Primero se comprueba que compila con las versiones del blueprint, y que ktlint-gradle 15.0.1 funciona con Kotlin 2.5.0. Si no funciona, se detiene: los estándares se corrigen antes.
+  - AGP 9 ya incluye Kotlin, así que se quita el complemento `kotlin-android`.
+  - `lazysodium-java` 5.2.0 se agrega solo como `testImplementation`, cuando se resuelvan las dudas abiertas.
+- [ ] **T9. Proteger lo que Android guarda por su cuenta**: `app/src/main/AndroidManifest.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`, `res/values/themes.xml`, `androidTest/…/PlatformProtectionTest.kt`. Cubre: REG-02, RNF-08. Pruebas: QA-16, QA-18. Sin copia de seguridad ni traspaso a otro teléfono, y sin el permiso `INTERNET`.
+- [ ] **T10. Construir la bóveda cifrada y el historial**: `main/…/Result.kt`, `ErrorCode.kt`, `ErrorMessages.kt`, `history/`, `vaultfile/`. Cubre: CA-05, CA-06, REG-01, REG-07. Pruebas: QA-14, QA-15, QA-17, en `test/…/vaultfile/VaultFileTest.kt` y `SharedVaultCasesTest.kt`; y `androidTest/…/vaultfile/SharedVaultCasesTest.kt`, que abre los mismos casos con `lazysodium-android`.
+- [ ] **T11. Construir el almacén, el acceso y el estado del dispositivo**: `main/…/storage/`, `access/`, `device/`. Cubre: CA-01 a CA-06, CA-08, CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-12, QA-15, QA-16, QA-19, en `test/…/storage/`, `access/` y `device/`, con los mismos nombres que en Windows. El almacén recibe su carpeta por constructor, para probarlo en el PC.
+- [ ] **T12. Construir las pantallas**: `main/…/MainActivity.kt`, `composition/`, `screens/`, `app/src/main/res/values/strings.xml`, `test/…/screens/`, `androidTest/…/AppFlowTest.kt`. Cubre: CA-01 a CA-06. Pruebas: QA-01, QA-02, QA-03, QA-05, QA-06, QA-07, QA-08, QA-12, QA-15.
+  - La lista de pantallas es propia y no se guarda. Girar el teléfono no bloquea.
+  - Se bloquea cuando la Activity termina y también cuando empieza una nueva sin estado anterior: quitarla de recientes puede dejar vivo el proceso, con la bóveda en la memoria.
+  - El botón de atrás en la primera pantalla y en la lista deja la aplicación en segundo plano. En Android 8 la cerraría, y CA-04 no lo cuenta como cerrar.
+  - Pantallas sin capturas; campos que piden al teclado no aprender.
+- [ ] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: QA-11 y las comprobaciones a mano de 4.2. Comandos en verde, y `connectedDebugAndroidTest` en Android 8 y en el teléfono.
+
+### CON-03: Aplicación web
+
+- [ ] **T14. Preparar el proyecto**: `package.json`, `package-lock.json`, `angular.json`, los `tsconfig`, `.prettierrc`, `eslint.config.js`, `playwright.config.ts`, `src/index.html`, `src/main.ts`, `src/app/app.config.ts`. Cubre: RNF-16. Pruebas: los comandos de la web de los estándares (1.2) terminan bien, y una importación prohibida hace fallar el lint.
+  - Primero se comprueba que compila con las versiones del blueprint.
+  - La página queda en español y `main.ts` deja de escribir en la consola.
+- [ ] **T15. Construir la bóveda cifrada, el historial y el almacén**: `src/app/shared/result/`, `src/app/features/vault/history/`, `vault-file/` y `storage/`. Cubre: CA-05, CA-06, CA-09, REG-01, REG-02, REG-07. Pruebas: QA-12, QA-14, QA-15, QA-17, en `vault-file.spec.ts` y `shared-vault-cases.spec.ts`; QA-12 y QA-19 con IndexedDB real, en `e2e/storage.spec.ts`.
+- [ ] **T16. Construir el acceso y el estado del dispositivo**: `src/app/features/access/shared/`, `src/app/features/device/shared/`. Cubre: CA-01 a CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-10, QA-12, QA-15, en `access.spec.ts`, `key-calibration.spec.ts` y `device.spec.ts`.
+- [ ] **T17. Construir las pantallas y la pestaña única**: `src/app/app.ts`, `app.routes.ts`, `core/`, `shared/`, `features/access/components/`, `features/credentials/components/credential-list/`. Cubre: CA-01 a CA-07, CA-09, CA-10. Pruebas: QA-01 a QA-10, QA-12, QA-13, QA-15, QA-16, QA-18, en los `.spec.ts` de cada pantalla y en `e2e/create-and-unlock.spec.ts`, `e2e/single-tab.spec.ts` y `e2e/stored-data.spec.ts`.
+  - La pestaña única usa Web Locks: la primera conserva el bloqueo hasta cerrarse; la que no lo obtiene solo muestra el mensaje y no lee la bóveda.
+  - El control de ruta lleva a la apertura, o a la bienvenida, si la bóveda no está abierta.
+- [ ] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: QA-11 y las comprobaciones a mano de 4.2. Comandos en verde.
+
+### Común: cierre
+
+- [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios.
+- [ ] **T20. Ejecutar todo en GitHub Actions**: `.github/workflows/ci.yml`. Cubre: EST-40. Pruebas: los tres trabajos terminan en verde en un envío hecho por el usuario. Con cada envío, lint, pruebas y build de las tres aplicaciones en paralelo, con los comandos de los estándares; Android incluye un emulador con Android 8, y la web, Chromium, Edge y Firefox. No publica nada ni ejecuta QA-11.
+
+### 4.1. Prueba automática de cada caso
+
+"Acceso" es `AccessTests`, `AccessTest` o `access.spec.ts`. "Pantallas" son las pruebas de los ViewModel, o las de cada pantalla en la web. "Casos" es la prueba que recorre `shared-test-cases/vault-file/`. "A mano" remite a 4.2.
+
+| Caso | Windows | Android | Web |
+|------|---------|---------|-----|
+| QA-01 | Pantallas; a mano en la ventana | Pantallas y `AppFlowTest` | `create-and-unlock.spec.ts` |
+| QA-02 | Acceso y pantallas | Acceso, pantallas y `AppFlowTest` | Acceso y `create-and-unlock.spec.ts` |
+| QA-03 | Pantallas, una prueba por fila | Pantallas, una por fila | Pantallas, una por fila |
+| QA-04 | Acceso, una prueba por frase | Acceso, una por frase | Acceso, una por frase |
+| QA-05 | Acceso, con una instancia nueva sobre el mismo almacén; a mano la ventana | `AppFlowTest`: cierra la Activity y la vuelve a iniciar; a mano, recientes y memoria | `create-and-unlock.spec.ts`: cerrar, recargar, atrás y escribir la dirección |
+| QA-06 | A mano | `AppFlowTest`: pasa a segundo plano y vuelve; a mano, la pantalla apagada | `create-and-unlock.spec.ts`: otra pestaña; a mano, otra aplicación |
+| QA-07 | Pantallas: aviso de trabajo y segunda pulsación ignorada; a mano sin conexión | Pantallas; a mano sin conexión | `create-and-unlock.spec.ts`, sin conexión |
+| QA-08 | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase |
+| QA-09 | Acceso | Acceso | Acceso |
+| QA-10 | Acceso: la advertencia del navegador no aparece | Acceso: no aparece | Acceso y `create-and-unlock.spec.ts`: aparece las cinco veces |
+| QA-11 | `KeyTimingMeasurement`, aparte | `KeyTimingMeasurement`, aparte | `key-timing.measurement.ts`, aparte |
+| QA-12 | Acceso y pantallas con almacén que falla; `FileDeviceStorageTests` con una escritura real que falla; a mano sin espacio | Igual que Windows; a mano sin espacio | Acceso y pantallas; `storage.spec.ts` con la cuota reducida, en Chromium |
+| QA-13 | A mano | No aplica: CA-10 no incluye Android | `single-tab.spec.ts` |
+| QA-14 | Casos y acceso, en los dos sentidos | Casos y acceso | Casos y acceso |
+| QA-15 | Casos, acceso con almacén real y pantallas | Casos, acceso con almacén real y pantallas | Casos, acceso y `stored-data.spec.ts` |
+| QA-16 | `StoredSecretsTests`: busca en la carpeta, en UTF-8 y UTF-16; a mano tras usar la aplicación | `StoredSecretsTest`, y `PlatformProtectionTest` en toda la carpeta privada | `stored-data.spec.ts`: IndexedDB, almacenamiento local y de sesión, cookies y caché |
+| QA-17 | `VaultFileTests` y casos | `VaultFileTest` y casos | `vault-file.spec.ts` y casos |
+| QA-18 | `DependencyTests`: ningún componente construido usa la red; a mano | `PlatformProtectionTest`: la aplicación no tiene el permiso `INTERNET` | `create-and-unlock.spec.ts`: toda petición va a la propia página |
+| QA-19 | `CrashDuringSaveTests`: otro proceso guarda y se mata en momentos distintos | `CrashDuringSaveTest`, igual, en el PC; a mano en el emulador | `storage.spec.ts`: cierra la página en momentos distintos; a mano, matar el navegador |
+| QA-20 | Casos de T19 | Casos de T19, en el PC y en el teléfono | Casos de T19 |
+
+`AppFlowTest` se ejecuta en Android 8 y en el teléfono. Las pruebas `e2e/`, en Chrome, Edge y Firefox. Las medidas de QA-11 y la prueba sin espacio de Windows se saltan solas si no está la variable de entorno `WLP_MANUAL_CHECKS`, así que no entran en los comandos normales (EST-38).
+
+### 4.2. Comprobaciones a mano
+
+El blueprint no incluye una herramienta para manejar ventanas de Windows, y nada automático puede usar la lista de recientes del fabricante o la versión anterior de un navegador. El resultado de cada una se anota en el cierre.
+
+| Caso | Por qué a mano | Pasos | Se espera |
+|------|----------------|-------|-----------|
+| QA-01, Windows, en los dos PC | Las pruebas no abren la ventana | 1. Borrar la carpeta `%LOCALAPPDATA%\WhiteLightPass\` **solo si es de pruebas**. 2. Iniciar. 3. Crear con la frase A. | Bienvenida, advertencia y lista vacía |
+| QA-05, Windows | Igual | 1. Con la bóveda abierta, cerrar la ventana. 2. Comprobar en el Administrador de tareas que el proceso terminó. 3. Iniciar. | Apertura, sin opción de crear |
+| QA-05, Android, recientes, en el teléfono | Depende del fabricante | 1. Abrir la bóveda. 2. Quitarla de recientes. 3. Entrar enseguida; repetir esperando un minuto. 4. Pulsar atrás. | Apertura las dos veces; atrás no lleva a la lista |
+| QA-05, Android, memoria | El cierre lo hace el sistema | 1. Abrir la bóveda y pasar a otra aplicación. 2. `adb shell am kill com.estebancoloradogonzalez.whitelightpassmobile`. 3. Volver desde recientes. | Apertura |
+| QA-06, Windows | Las pruebas no abren la ventana | 1. Abrir la bóveda. 2. Minimizar y volver. 3. Pasar a otra ventana y volver, antes de un minuto. | Sigue abierta |
+| QA-06, Android | Depende del teléfono | 1. Abrir la bóveda. 2. Apagar y encender la pantalla. 3. Volver. | Sigue abierta |
+| QA-06, web | Playwright no sale del navegador | 1. Abrir la bóveda. 2. Pasar a otra aplicación y volver. | Sigue abierta |
+| QA-07, Windows y Android | La conexión se quita en el equipo | 1. Activar el modo avión. 2. Entregar la frase A y pulsar "Abrir" varias veces. | Dice que está trabajando, ignora las demás pulsaciones y abre |
+| QA-11, en cada PC, el teléfono y un navegador | El tiempo real depende del equipo; se ejecuta aparte | 1. Definir `WLP_MANUAL_CHECKS=1` en esa ventana. 2. Ejecutar la medida: crea la bóveda ahí y hace 10 comprobaciones con la frase A y 10 con la B. | Ninguna baja de 0,5 s |
+| QA-12, Windows | Necesita un disco lleno | 1. Conectar una memoria USB vacía. 2. Definir `WLP_MANUAL_CHECKS` y `WLP_FULL_DISK_DIR` con una carpeta nueva en ella. 3. Ejecutar `FileDeviceStorageTests`, que llena la memoria con un archivo propio, intenta guardar, lo borra y repite. Nunca se usa el disco del sistema. | Falla sin dejar bóveda y después guarda |
+| QA-12, Android | Necesita un equipo lleno | 1. En el emulador, `adb shell dd if=/dev/zero of=/data/local/tmp/wlp-fill bs=1048576` hasta que falle. 2. Crear la bóveda. 3. Cerrar e iniciar. 4. `adb shell rm /data/local/tmp/wlp-fill` y crear otra vez. | No se guardó; bienvenida; después se crea |
+| QA-13, Windows | Hacen falta dos ventanas reales | 1. Iniciar y minimizar. 2. Iniciar otra vez. | No hay otra ventana y la primera pasa al frente |
+| QA-16, Windows | Revisa también los archivos temporales de la aplicación real | 1. Hacer los pasos de QA-16. 2. Buscar las frases y las palabras, en UTF-8 y UTF-16, en `%LOCALAPPDATA%\WhiteLightPass\` y en lo modificado en `%TEMP%` durante la prueba. | Ninguna aparece |
+| QA-18, Windows | Las conexiones se ven desde fuera | 1. Abrir el Monitor de recursos, pestaña Red, y marcar el proceso. 2. Crear, cerrar y abrir la bóveda. | Ninguna conexión |
+| QA-19, Android | Las pruebas del teléfono viven en el mismo proceso que se mata | 1. En el emulador, crear la bóveda y ejecutar `adb shell am force-stop com.estebancoloradogonzalez.whitelightpassmobile` durante el guardado. 2. Iniciar. 3. Repetir 10 veces en momentos distintos, y una justo al ver la lista. | Bienvenida o una bóveda que abre; si se vio la lista, abre |
+| QA-19, web | Playwright cierra con orden | 1. Crear la bóveda y terminar los procesos de un navegador de pruebas. 2. Iniciar. 3. Repetir 5 veces en cada navegador. | Igual que arriba |
+| QA-20 | Comprueba la aplicación completa, no solo su lectura | 1. Cerrar la aplicación de destino. 2. Poner la copia de T19 como `vault.wlp`; en Android, en el emulador con `adb push` y `run-as`; en la web, con la consola del navegador en IndexedDB. 3. Entregar la frase B y después la A. Repetir en las seis combinaciones. | La B se rechaza y la A abre |
+| QA-01 y QA-07, versión anterior de Chrome, Edge y Firefox | Playwright solo trae la versión vigente de cada motor | 1. Abrir la página en la versión principal anterior. 2. Hacer los dos casos. | Igual que en la vigente |
+
+### 4.3. Notas de specification.md
+
+| Nota | Tarea |
+|------|-------|
+| Comprobar primero que compilan con las versiones del blueprint | T2, T8, T14 |
+| Archivos de configuración y comandos | T2, T8, T14 |
+| ktlint-gradle 15.0.1 con Kotlin 2.5.0 | T8 |
+| `App` sin empaquetar | T2 |
+| Orden exacto de los bytes en `FORMAT.md` | T1, con 1.1 |
+| Todos los datos de EST-41 desde ya, y su caso compartido | T1, T3 |
+| GitHub Actions | T20 |
+
+## 5. Riesgos y decisiones
+
+**Decisiones**
+
+- **Cifrado de Android en el PC:** el usuario eligió `lazysodium-java` 5.2.0 solo para pruebas. `lazysodium-android` 5.2.0 solo trae libsodium para Android, comprobado en el paquete publicado, y EST-37 pide usar el cifrado real. La alternativa era probar en emulador o teléfono todo lo que cifra, más lento en cada historia.
+- **Pasadas de Argon2id:** `KeyCalibration` mide 3 pasadas dos veces, toma la más rápida y calcula las necesarias para 0,8 s, con mínimo de 3. Después calcula la clave definitiva y, si tardó menos de 0,6 s, aumenta y repite, hasta cinco veces. El margen evita que una comprobación posterior baje de 0,5 s. Vive en COM-03 porque COM-11 no puede usar el reloj (EST-18).
+- **Cálculo en la web:** se hace en la página, que queda quieta mientras dura. Antes se pinta el aviso de trabajo y se desactiva el botón. Un proceso aparte del navegador sería más fluido, pero agrega una pieza que las pruebas de pantalla no pueden ejecutar.
+- **`Result` en la web:** va en `shared/`, porque es la única carpeta que pueden usar todas las features. No es una pieza visual, que es lo que describe el blueprint 5.3, pero respeta quién puede usar a quién.
+
+**Riesgos**
+
+- **Versión más nueva del formato:** el contrato no tiene ese error, y el índice ya lo anota para antes de US-014. Mientras tanto se responde como indica 1.2.
+- **Memoria protegida en la web:** el navegador no la ofrece. Allí la clave solo se borra al bloquear.
+- **Quitar de recientes en HyperOS:** puede no avisar a la aplicación. Por eso T12 bloquea también al empezar de nuevo, y se prueba en el teléfono.
+- **jsdom y libsodium:** pueden no reconocer como iguales sus tipos de bytes. Si pasa, las pruebas de `vault-file/` se ejecutan en el entorno de Node de Vitest.
+- **Emulador en GitHub Actions:** puede fallar por causas ajenas. Un fallo se revisa; no se repite hasta que pase ni se desactiva la prueba.
+
+**Lo que le falta a este PC**
+
+Comprobado el 2026-12-31. Nada de esto exige cambiar la configuración de todo el equipo.
+
+| Falta | Situación | Cómo resolverlo solo para este proyecto |
+|-------|-----------|------------------------------------------|
+| JDK 21 para Gradle | `JAVA_HOME` apunta a JDK 1.7, que otros proyectos pueden necesitar. El 21 ya está en `C:\apps\java\jdk-21.0.13.21`. | No tocar la variable del equipo. En la ventana de PowerShell donde se trabaja: `$env:JAVA_HOME = 'C:\apps\java\jdk-21.0.13.21'`. Solo vale en esa ventana. T8 agrega `gradle/gradle-daemon-jvm.properties` con la versión 21, que fija el JDK que construye. En Android Studio, elegir el 21 en "Gradle JDK" de este proyecto. |
+| Node.js 24 | Está activo el 22.24.0, y `nvm` no tiene el 24. | `nvm install 24`, sin `nvm use`, que lo cambiaría para todo el equipo. En la ventana de trabajo: `$env:Path = "$((Get-Item "$env:APPDATA\nvm\v24.*" \| Select-Object -Last 1).FullName);$env:Path"`. |
+| Plataforma 37 de Android | Están la 34 y la 35. | Instalarla desde SDK Manager de Android Studio. Se suma a las demás. |
+| Emulador con Android 8 | Solo hay una imagen de Android 15. | Instalar la imagen API 26 x86_64 y crear un emulador con ella en Device Manager. |
+
+## Dudas abiertas
+
+| # | Duda o hipótesis | Sección | Qué falta para resolverla |
+|---|------------------|---------|---------------------------|
+| 1 | Se supone que `lazysodium-java` 5.2.0 convive en las pruebas del PC con `lazysodium-android` 5.2.0. Las dos traen clases con el mismo nombre, y no se ha probado. | 4 (T8, T10 a T12) y 5 | Una prueba mínima en `test/`, con las dos dependencias, que calcule Argon2id y cifre en el PC. Si no conviven, las pruebas que cifran pasan a `androidTest/` y se ajustan T10 a T12 y 4.1. |
+| 2 | `lazysodium-java` no está en el blueprint, y una dependencia nueva debe estarlo antes de aprobar el plan. | 4 (T8) | Resolver la duda 1 y, si conviven, agregarla a la sección 3 del blueprint con `disenar-arquitectura`. |
+
+## Cierre
+
+Pendiente de implementar.

@@ -1,8 +1,8 @@
 ---
-estado: borrador
+estado: aprobado
 actualizado: 2026-12-31
 aprobado: 2026-12-31
-pasos-completados: [step-01-preparar, step-02-tecnologia]
+pasos-completados: []
 ---
 
 # Blueprint de arquitectura: WhiteLightPass
@@ -211,7 +211,7 @@ Los mismos componentes, menos COM-07, porque el contrato no permite importar des
 |---------|--------------|-------------|------------|
 | `core/` | Lo que está siempre en la aplicación: encabezado con la navegación, pie, avisos generales y control de rutas | COM-01 | `features/` y `shared/` |
 | `features/` | Todo lo demás: cada tema con sus pantallas y su lógica | COM-01 y COM-02 a COM-12 | `shared/` y las features que indica la tabla siguiente |
-| `shared/` | Piezas visuales que usan varias pantallas, como el campo de contraseña o el diálogo de advertencias. Sin reglas. | COM-01 | Nada de las otras dos |
+| `shared/` | Piezas visuales que usan varias pantallas, como el campo de contraseña o el diálogo de advertencias; y lo que comparten todas las features: el tipo de resultado, el catálogo de errores y sus mensajes. Sin reglas del negocio ni componentes COM-02 a COM-12. | COM-01 y lo común a todos | Nada de las otras dos |
 
 | Feature | Pantallas | Componentes | Puede usar |
 |---------|-----------|-------------|------------|
@@ -472,7 +472,7 @@ WhiteLightPass/
     │   │   ├── credentials/      credentials, delivery: COM-04 y COM-06
     │   │   ├── sync/             COM-08
     │   │   └── device/           COM-02
-    │   └── shared/               Piezas visuales comunes: COM-01
+    │   └── shared/               Piezas visuales comunes (COM-01), tipo de resultado, errores y sus mensajes
     └── e2e/                      Pruebas en los navegadores
 ```
 
@@ -599,7 +599,8 @@ El código actual de las tres carpetas es la plantilla inicial de cada herramien
 
 - **Contexto:** el usuario organiza sus aplicaciones de Angular en `core`, para lo que se ve siempre; `shared`, para las piezas visuales comunes; y `features`, para todo lo demás. Los componentes deben llamarse igual que en las otras aplicaciones, y varios los usa más de un tema.
 - **Decisión:**
-  - *Carpetas:* COM-02 a COM-12 van en `features/`, cada uno en su tema. `core/` y `shared/` solo tienen partes de COM-01. El detalle está en 5.3.
+  - *Carpetas:* COM-02 a COM-12 van en `features/`, cada uno en su tema. `core/` solo tiene partes de COM-01. `shared/` tiene partes de COM-01 y lo que comparten todas las features. El detalle está en 5.3.
+  - *Resultado y errores:* el tipo de resultado, el catálogo de errores y sus mensajes van en `shared/`, porque es la única carpeta que todas las features pueden usar. Sigue sin reglas del negocio ni componentes COM-02 a COM-12.
   - *Entre features:* una puede usar otra solo en el orden de la tabla de 5.3, que no tiene círculos. Por eso COM-09 está en `vault` y no en `sync`: COM-03 lo necesita, y `access` y `sync` dependerían una de la otra.
   - *Estado:* signals, en cada pantalla.
   - *Conexión:* la inyección de Angular.

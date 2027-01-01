@@ -27,7 +27,7 @@ Cada historia se construye en las tres aplicaciones, Windows, Android y navegado
 
 | ID | Historia | Requisitos | Depende de | Estado |
 |----|----------|------------|------------|--------|
-| US-001 | Crear la bóveda y abrirla con la frase maestra | RF-01, RF-03, RF-04, RF-05, RF-13, RNF-03 | Ninguna | pendiente |
+| [US-001](US-001-crear-y-abrir-la-boveda/index.md) | Crear la bóveda y abrirla con la frase maestra | RF-01, RF-03, RF-04, RF-05, RF-13, RNF-03 | Ninguna | detallada |
 | US-002 | Bloquear la bóveda a mano y por inactividad | RF-07, RF-08, RNF-05 | US-001 | pendiente |
 | US-003 | Recibir un aviso si la frase maestra es débil | RF-35, RNF-04 | US-001 | pendiente |
 | US-004 | Crear y abrir la bóveda con un archivo-llave | RF-02, RF-04 | US-001 | pendiente |

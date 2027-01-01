@@ -6,7 +6,7 @@
 - **Quiero** crear mi bóveda con una frase maestra que solo yo conozco y volver a abrirla con ella
 - **Para** tener un lugar propio, que nadie más pueda leer, donde guardar mis credenciales
 
-Es la primera historia del sistema. Al terminarla, cada dispositivo puede tener su propia bóveda, todavía vacía, que se crea, queda guardada y se abre solo con su frase maestra. Las credenciales llegan con US-006.
+Es la primera historia del sistema. Al terminarla, cada dispositivo puede tener su propia bóveda, todavía vacía, que se crea, queda guardada y se abre solo con su frase maestra. Las credenciales llegan con US-002.
 
 ## 2. Alcance
 
@@ -20,11 +20,11 @@ Es la primera historia del sistema. Al terminarla, cada dispositivo puede tener 
   - El formato de la copia de la bóveda, completo e igual en las tres aplicaciones.
   - La puesta al día de los tres proyectos, que indica [specification.md](./specification.md).
 - **No incluye:**
-  - Guardar credenciales: US-006.
-  - Bloquear con un botón o por inactividad: US-002. Hasta entonces, la bóveda se bloquea solo al cerrar el sistema, como indica CA-04. Pasar a otra aplicación o a otra pestaña no la bloquea.
-  - Avisar que la frase maestra es débil: US-003. Hasta entonces, se acepta sin aviso.
-  - El archivo-llave: US-004. Hasta entonces, no se ofrece.
-  - La pantalla y los avisos de una copia alterada: US-005. Hasta entonces, una copia alterada no se abre ni se modifica, y la pantalla de apertura muestra el mensaje de ERR-COPIA-ALTERADA, también al volver a iniciar el sistema.
+  - Guardar credenciales: US-002.
+  - Bloquear con un botón o por inactividad: US-003. Hasta entonces, la bóveda se bloquea solo al cerrar el sistema, como indica CA-04. Pasar a otra aplicación o a otra pestaña no la bloquea.
+  - Avisar que la frase maestra es débil: US-012. Hasta entonces, se acepta sin aviso.
+  - El archivo-llave: US-013. Hasta entonces, no se ofrece.
+  - La pantalla y los avisos de una copia alterada: US-014. Hasta entonces, una copia alterada no se abre ni se modifica, y la pantalla de apertura muestra el mensaje de ERR-COPIA-ALTERADA, también al volver a iniciar el sistema.
   - Ofrecer la nube personal antes de crear la bóveda: US-018. Hasta entonces, no se ofrece ni se pide aceptar `aceptaSinBuscarEnNube`, porque todavía no se puede conectar.
 - **Depende de:** Ninguna
 

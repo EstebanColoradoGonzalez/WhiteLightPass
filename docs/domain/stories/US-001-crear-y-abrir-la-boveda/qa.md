@@ -33,7 +33,7 @@ Salvo que el caso diga otra cosa, se ejecuta en las tres aplicaciones.
 | CA-09 | QA-12 |
 | CA-10 | QA-13 |
 | Frase maestra tal como se escribe | QA-04, QA-08, QA-14 |
-| Copia alterada hasta US-005 (alcance) | QA-15 |
+| Copia alterada hasta US-014 (alcance) | QA-15 |
 | REG-01, RNF-01 | QA-16 |
 | REG-02, RNF-02 | QA-16 |
 | REG-07 | QA-02, QA-08 |
@@ -133,7 +133,7 @@ Salvo que el caso diga otra cosa, se ejecuta en las tres aplicaciones.
 | Navegador web | Pasar a otra pestaña, y a otra aplicación |
 
 - **Pasos:** hacer la acción y volver al sistema antes de un minuto.
-- **Resultado esperado:** la bóveda sigue abierta. Este caso cambia con US-002.
+- **Resultado esperado:** la bóveda sigue abierta. Este caso cambia con US-003.
 
 ### QA-07: Abrir con la frase correcta y sin conexión
 
@@ -221,7 +221,7 @@ Salvo que el caso diga otra cosa, se ejecuta en las tres aplicaciones.
 
 ### QA-15: No abrir ni tocar una copia alterada
 
-- **Cubre:** alcance, copia alterada hasta US-005
+- **Cubre:** alcance, copia alterada hasta US-014
 - **Prioridad:** normal
 - **Datos:** la copia de la bóveda A, con un byte cambiado a la mitad.
 - **Pasos:**

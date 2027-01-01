@@ -1,7 +1,7 @@
 ---
 estado: aprobado
-actualizado: 2026-12-31
-aprobado: 2026-12-31
+actualizado: 2027-01-01
+aprobado: 2027-01-01
 pasos-completados: []
 ---
 
@@ -11,14 +11,14 @@ pasos-completados: []
 
 ## 1. Herramientas y comandos
 
-La primera historia de cada aplicación crea estos archivos y deja sus comandos funcionando. El código actual es la plantilla inicial y todavía no los tiene.
+La primera historia de cada aplicación crea estos archivos y deja sus comandos funcionando. Windows ya los tiene. Android y la web todavía son la plantilla inicial: los reciben en US-001, y sus scripts, en las tareas T22 y T23 de su plan.
 
 ### 1.1. Herramientas
 
 | Uso | Herramienta | Archivo de configuración | Ajustes acordados |
 |-----|-------------|--------------------------|-------------------|
 | Windows: formato | `dotnet format`, incluido en .NET | `WhiteLightPassDesktop/.editorconfig` | Convenciones de Microsoft: métodos y propiedades con mayúscula inicial, campos privados con `_` y sin `this.`. En `Tests` se admiten guiones bajos en los nombres (EST-34). |
-| Windows: lint | Analizadores incluidos en .NET | `WhiteLightPassDesktop/Directory.Build.props` y el `.editorconfig` anterior | Nivel `latest-recommended`. El estilo y los nombres también se revisan al compilar. Toda advertencia detiene el build. |
+| Windows: lint | Analizadores incluidos en .NET | `WhiteLightPassDesktop/Directory.Build.props` y el `.editorconfig` anterior | `AnalysisLevel` en `10.0-recommended`: las reglas recomendadas de .NET 10, fijas, para que otro SDK no agregue reglas que rompan el build. El estilo y los nombres también se revisan al compilar. Toda advertencia detiene el build. |
 | Android: formato | ktlint 2.0.0, con el complemento ktlint-gradle 15.0.1 | `WhiteLightPassMobile/.editorconfig` | Estilo `ktlint_official`, con líneas de hasta 120 caracteres. Las funciones `@Composable` pueden empezar por mayúscula. Los nombres de las pruebas pueden llevar guiones bajos y pasar del límite de línea (EST-34). |
 | Android: lint | Android Lint, incluido en Android | `WhiteLightPassMobile/app/build.gradle.kts` | Toda advertencia cuenta como error, salvo los avisos de versiones nuevas: las versiones se cambian a propósito (blueprint 8). |
 | Web: formato | Prettier 3.10.3 | `WhiteLightPassWeb/.prettierrc` | Líneas de hasta 100 caracteres y comillas simples, como en el proyecto actual. |
@@ -41,6 +41,8 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 | Pruebas de un archivo | `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.NombreTests"` |
 | Todas las pruebas | `dotnet test --project WhiteLightPassDesktop/Tests` |
 | Build | `dotnet build WhiteLightPassDesktop/WhiteLightPassDesktop.slnx -p:Platform=x64` |
+| Verificar todo | `pwsh scripts/windows/verificar.ps1` |
+| Recorrer la aplicación | `pwsh scripts/windows/recorrer.ps1`, sin usar el teclado ni el ratón mientras corre |
 
 **Android**
 
@@ -54,6 +56,8 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 | Todas las pruebas | `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile testDebugUnitTest` |
 | Pruebas en el teléfono | `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile connectedDebugAndroidTest` |
 | Build | `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile assembleDebug` |
+| Verificar todo | `pwsh scripts/android/verificar.ps1` |
+| Recorrer la aplicación | `pwsh scripts/android/recorrer.ps1`, que usa solo un emulador, nunca el teléfono |
 
 **Web**
 
@@ -67,6 +71,21 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 | Todas las pruebas | `npm --prefix WhiteLightPassWeb test` | `ng test --no-watch` |
 | Pruebas en los navegadores | `npm --prefix WhiteLightPassWeb run e2e` | `playwright test --reporter=list` |
 | Build | `npm --prefix WhiteLightPassWeb run build` | `ng build` |
+| Verificar todo | `pwsh scripts/web/verificar.ps1` | Formato, lint, pruebas y build |
+| Recorrer la aplicación | `pwsh scripts/web/recorrer.ps1` | Las pruebas de `e2e/` y los casos que necesitan un navegador real |
+
+**Scripts de las tres aplicaciones**
+
+- **"Verificar todo"** ejecuta formato, lint, todas las pruebas y el build. **"Recorrer la aplicación"** la usa como lo haría una persona.
+- Necesitan PowerShell 7.4 o posterior.
+- Muestran una línea por comprobación, el detalle de lo que falla y un resumen. El registro completo queda en `scripts/registros/`, que Git ignora.
+- Devuelven 0 solo si todo pasó. Lo que no se pudo probar cuenta como fallo.
+- Tienen límite de tiempo y usan solo datos de prueba, nunca la bóveda real.
+
+**Cómo prueba el usuario**
+
+- **El usuario ejecuta con:** Visual Studio 2026 en Windows, Android Studio en Android y el navegador en la web. Los pasos que se le pidan se escriben para esas herramientas.
+- **Cuándo prueba:** al terminar todas las historias, no en cada una. Única excepción: una comprobación a mano que pueda cambiar el diseño, como QA-11 de US-001, se hace antes de cerrar su historia. Lo que un script no puede comprobar queda anotado, con sus pasos, en el plan de su historia.
 
 ## 2. Nombres
 
@@ -258,7 +277,7 @@ La prueba de arquitectura es una prueba propia, sin librerías, que lee las impo
 | EST-37 | Solo se simula lo que tiene interfaz (EST-20), con una versión escrita a mano y compartida por las pruebas. Lo demás se usa de verdad, también al probar una pantalla. | Revisión |
 | EST-38 | Las pruebas no dependen de la hora real, de esperas, de la red ni del orden. Las medidas de tiempo y las pruebas con Google Drive real (blueprint 9) se ejecutan aparte. | Revisión |
 | EST-39 | Los datos se crean con funciones que traen valores por omisión; cada prueba escribe solo lo que le importa. Nunca se usan credenciales reales. | Revisión |
-| EST-40 | Una historia termina con el lint, todas las pruebas y el build en verde en cada aplicación que tocó. | Comandos de 1.2 |
+| EST-40 | Una historia termina con "Verificar todo" y "Recorrer la aplicación" en verde en cada aplicación que tocó. | Comandos de 1.2 |
 
 **Dónde viven y cómo se nombran**
 

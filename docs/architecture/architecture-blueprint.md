@@ -1,7 +1,7 @@
 ---
 estado: aprobado
-actualizado: 2026-12-31
-aprobado: 2026-12-31
+actualizado: 2027-01-01
+aprobado: 2027-01-01
 pasos-completados: []
 ---
 
@@ -282,11 +282,13 @@ Cada aplicación guarda dos cosas en su dispositivo: la **copia de la bóveda** 
 
 **Lugar en cada plataforma:**
 
-| Plataforma | Lugar |
-|------------|-------|
-| Windows | `%LOCALAPPDATA%\WhiteLightPass\` |
-| Android | Carpeta privada de la aplicación, excluida de las copias de seguridad de Google: esas copias enviarían datos a otro servicio (RNF-08) |
-| Navegador web | IndexedDB del sitio. El navegador puede vaciarlo; en ese caso, la bóveda se vuelve a obtener de la nube personal. |
+| Plataforma | Lugar | En la versión de desarrollo (Debug) |
+|------------|-------|-------------------------------------|
+| Windows | `%LOCALAPPDATA%\WhiteLightPass\` | `%LOCALAPPDATA%\WhiteLightPass Debug\` |
+| Android | Carpeta privada de la aplicación, excluida de las copias de seguridad de Google: esas copias enviarían datos a otro servicio (RNF-08) | La carpeta privada de una aplicación aparte, con las mismas exclusiones. Su identificador termina en `.debug` y se instala junto a la real. |
+| Navegador web | IndexedDB del sitio. El navegador puede vaciarlo; en ese caso, la bóveda se vuelve a obtener de la nube personal. | IndexedDB de `localhost`. El navegador ya lo separa del de la página publicada. |
+
+La versión de desarrollo tiene sus propios datos para que programar o probar nunca toque la bóveda real. En Windows tiene también su propia ventana única, así que puede estar abierta a la vez que la real. No se pisan, porque cada una escribe solo en su carpeta: la regla de una sola ventana (sección 6) vale dentro de cada versión.
 
 **Traducciones que deben ser iguales en las tres:**
 
@@ -432,6 +434,11 @@ WhiteLightPass/
 │   ├── history/                  Uniones y su resultado
 │   ├── cloud-files/              Conjuntos de archivos y cuál vale (7.3)
 │   └── text/                     Búsqueda, límites y contraseñas débiles
+├── scripts/                      Comprobación de cada aplicación con dos comandos: verificar y recorrer
+│   ├── CheckReport.ps1           Informe común de los scripts
+│   ├── windows/                  CON-01
+│   ├── android/                  CON-02
+│   └── web/                      CON-03
 ├── WhiteLightPassDesktop/
 │   ├── App/                      Proyecto WinUI: solo lo que necesita pantallas
 │   │   ├── Screens/              COM-01: vistas

@@ -467,7 +467,9 @@ Comprobado el 2026-12-31. Nada de esto exige cambiar la configuración de todo e
 
 ## Dudas abiertas
 
-Sin dudas abiertas
+| # | Duda o hipótesis | Sección | Qué falta para resolverla |
+|---|------------------|---------|---------------------------|
+| 1 | Los estándares (1.2) fijan desde el 2027-01-01 que el usuario prueba al terminar todas las historias. Solo lo que pueda cambiar el diseño, como QA-11, va antes de cerrar la historia. T13 y T18 exigen todavía todas las comprobaciones a mano. | 4 y 4.2 | Separar en 4.2 las que van antes del cierre de las que quedan para el final, también las de Windows, y ajustar T13 y T18. |
 
 ## Cierre
 

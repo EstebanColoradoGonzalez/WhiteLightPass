@@ -1,0 +1,14 @@
+dialog {
+  max-width: 28rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+h2 {
+  margin-top: 0;
+}

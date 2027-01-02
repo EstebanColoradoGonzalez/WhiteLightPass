@@ -327,22 +327,22 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 
 ### CON-03: Aplicación web
 
-- [ ] **T14. Preparar el proyecto**: `package.json`, `package-lock.json`, `angular.json`, los `tsconfig`, `.prettierrc`, `eslint.config.js`, `playwright.config.ts`, `src/index.html`, `src/main.ts`, `src/app/app.config.ts`. Cubre: RNF-16. Pruebas: los comandos de la web de los estándares (1.2) terminan bien, y una importación prohibida hace fallar el lint.
+- [x] **T14. Preparar el proyecto**: `package.json`, `package-lock.json`, `angular.json`, los `tsconfig`, `.prettierrc`, `eslint.config.js`, `playwright.config.ts`, `src/index.html`, `src/main.ts`, `src/app/app.config.ts`. Cubre: RNF-16. Pruebas: los comandos de la web de los estándares (1.2) terminan bien, y una importación prohibida hace fallar el lint.
   - Primero se comprueba que compila con las versiones del blueprint.
   - La página queda en español y `main.ts` deja de escribir en la consola.
-- [ ] **T15. Construir la bóveda cifrada, el historial y el almacén**: `src/app/shared/result/`, `src/app/features/vault/history/`, `vault-file/` y `storage/`. Cubre: CA-05, CA-06, CA-09, REG-01, REG-02, REG-07. Pruebas: QA-12, QA-14, QA-15, QA-17, en `vault-file.spec.ts` y `shared-vault-cases.spec.ts`; QA-12 y QA-19 con IndexedDB real, en `e2e/storage.spec.ts`. El máximo de pasadas y los textos "ERR" de 1.4, como en T3.
-- [ ] **T16. Construir el acceso y el estado del dispositivo**: `src/app/features/access/shared/`, `src/app/features/device/shared/`. Cubre: CA-01 a CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-10, QA-12, QA-15, en `access.spec.ts`, `key-calibration.spec.ts` y `device.spec.ts`. El máximo de pasadas, como en T5.
-- [ ] **T17. Construir las pantallas y la pestaña única**: `src/app/app.ts`, `app.routes.ts`, `core/`, `shared/`, `features/access/components/`, `features/credentials/components/credential-list/`. Cubre: CA-01 a CA-07, CA-09, CA-10. Pruebas: QA-01 a QA-10, QA-12, QA-13, QA-15, QA-16, QA-18, en los `.spec.ts` de cada pantalla y en `e2e/create-and-unlock.spec.ts`, `e2e/single-tab.spec.ts` y `e2e/stored-data.spec.ts`.
+- [x] **T15. Construir la bóveda cifrada, el historial y el almacén**: `src/app/shared/result/`, `src/app/features/vault/history/`, `vault-file/` y `storage/`. Cubre: CA-05, CA-06, CA-09, REG-01, REG-02, REG-07. Pruebas: QA-12, QA-14, QA-15, QA-17, en `vault-file.spec.ts` y `shared-vault-cases.spec.ts`; QA-12 y QA-19 con IndexedDB real, en `e2e/storage.spec.ts`. El máximo de pasadas y los textos "ERR" de 1.4, como en T3.
+- [x] **T16. Construir el acceso y el estado del dispositivo**: `src/app/features/access/shared/`, `src/app/features/device/shared/`. Cubre: CA-01 a CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-10, QA-12, QA-15, en `access.spec.ts`, `key-calibration.spec.ts` y `device.spec.ts`. El máximo de pasadas, como en T5.
+- [x] **T17. Construir las pantallas y la pestaña única**: `src/app/app.ts`, `app.routes.ts`, `core/`, `shared/`, `features/access/components/`, `features/credentials/components/credential-list/`. Cubre: CA-01 a CA-07, CA-09, CA-10. Pruebas: QA-01 a QA-10, QA-12, QA-13, QA-15, QA-16, QA-18, en los `.spec.ts` de cada pantalla y en `e2e/create-and-unlock.spec.ts`, `e2e/single-tab.spec.ts` y `e2e/stored-data.spec.ts`.
   - La pestaña única usa Web Locks: la primera conserva el bloqueo hasta cerrarse; la que no lo obtiene solo muestra el mensaje y no lee la bóveda.
   - El control de ruta lleva a la apertura, o a la bienvenida, si la bóveda no está abierta.
   - Los textos son los de 1.4, y las pruebas los comparan letra por letra.
-- [ ] **T23. Comprobar la web con dos comandos**: en la raíz, `scripts/web/verificar.ps1` y `recorrer.ps1`; `e2e/killed-browser.ts`. Cubre: CA-04, CA-05, CA-10, RNF-08, RNF-10, RNF-16. Pruebas: las de `e2e/`, y QA-06 (otra aplicación) y QA-19 (navegador terminado) en navegadores reales. Va antes de T18. Sigue las reglas de T21 y usa `scripts/CheckReport.ps1`.
+- [x] **T23. Comprobar la web con dos comandos**: en la raíz, `scripts/web/verificar.ps1` y `recorrer.ps1`; `e2e/killed-browser.ts`. Cubre: CA-04, CA-05, CA-10, RNF-08, RNF-10, RNF-16. Pruebas: las de `e2e/`, y QA-06 (otra aplicación) y QA-19 (navegador terminado) en navegadores reales. Va antes de T18. Sigue las reglas de T21 y usa `scripts/CheckReport.ps1`.
   - **Datos separados:** cada recorrido usa perfiles de navegador nuevos, en una carpeta propia que borra al final. Nunca abre el perfil del usuario ni la página publicada.
   - **`verificar.ps1`:** Prettier, ESLint, pruebas y build. Usa Node.js 24 solo para ese proceso.
   - **`recorrer.ps1`:** sirve la página, ejecuta `e2e/` en Chromium, Edge y Firefox, y presenta una línea por caso. Las capturas de Playwright se guardan solo si algo falla.
   - **QA-06:** con el navegador visible, pasa otra ventana al frente y vuelve, como en Windows. **QA-19:** termina de golpe los procesos del navegador que inició, 5 veces en cada uno, y vuelve a abrir el mismo perfil.
   - **Chrome anterior:** repite QA-01 y QA-07 con la versión anterior de Chrome for Testing, que se descarga aparte y se indica con `executablePath`.
-- [ ] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: `scripts/web/` en verde y QA-11 en un navegador de este PC, con la medida, que se ejecuta aparte. No espera ninguna comprobación a mano.
+- [x] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: `scripts/web/` en verde y QA-11 en un navegador de este PC, con la medida, que se ejecuta aparte. No espera ninguna comprobación a mano.
 
 ### Común: cierre
 
@@ -395,7 +395,7 @@ El resultado se anota en el cierre.
 | Caso | Por qué a mano | Pasos | Se espera |
 |------|----------------|-------|-----------|
 | QA-11, en el otro PC | El tiempo depende del equipo | 1. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'`. 2. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.KeyTimingMeasurement" --output Detailed`. | Ninguna de las 20 baja de 0,5 s. La de 512 pasadas termina en 60 s o menos; si no, el máximo se corrige en este plan antes de cerrar la historia |
-| QA-11, en el teléfono | El tiempo depende del equipo | 1. Conectar el teléfono por USB, sin otro teléfono ni emulador encendido, y dejar la pantalla encendida. 2. En Terminal, en la raíz del repositorio: `$env:JAVA_HOME = 'C:\apps\java\jdk-21.0.13.21'`. 3. `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile installDebug installDebugAndroidTest`. Instala la versión de desarrollo, que no toca la bóveda real. 4. `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell am instrument -w -e WLP_MANUAL_CHECKS 1 -e class com.estebancoloradogonzalez.whitelightpassmobile.access.KeyTimingMeasurement com.estebancoloradogonzalez.whitelightpassmobile.debug.test/androidx.test.runner.AndroidJUnitRunner`. Tarda alrededor de un minuto. | Termina en `OK (1 test)` y muestra los tiempos. Lo demás, igual que en Windows |
+| QA-11, en el teléfono | El tiempo depende del equipo | 1. Conectar el teléfono por USB, sin otro teléfono ni emulador encendido, y dejar la pantalla encendida. 2. En Terminal, en la raíz del repositorio, con `JAVA_HOME` en el JDK 21: `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile installDebug installDebugAndroidTest`. Instala la versión de desarrollo, que no toca la bóveda real. 3. `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell am instrument -w -e WLP_MANUAL_CHECKS 1 -e class com.estebancoloradogonzalez.whitelightpassmobile.access.KeyTimingMeasurement com.estebancoloradogonzalez.whitelightpassmobile.debug.test/androidx.test.runner.AndroidJUnitRunner`. Tarda alrededor de un minuto. | Termina en `OK (1 test)` y muestra los tiempos. Lo demás, igual que en Windows |
 
 #### Al terminar todas las historias
 
@@ -471,12 +471,12 @@ Se conecta por USB, se elige en la lista de dispositivos de Android Studio y se 
 
 **Lo que le falta a este PC**
 
-Comprobado el 2026-12-31. Nada de esto exige cambiar la configuración de todo el equipo.
+Comprobado el 2026-12-31, y de nuevo el 2027-01-01 tras el cambio de discos. Nada de esto exige cambiar la configuración de todo el equipo.
 
 | Falta | Situación | Cómo resolverlo solo para este proyecto |
 |-------|-----------|------------------------------------------|
-| JDK 21 para Gradle | `JAVA_HOME` apunta a JDK 1.7, que otros proyectos pueden necesitar. El 21 ya está en `C:\apps\java\jdk-21.0.13.21`. | No tocar la variable del equipo. En la ventana de PowerShell donde se trabaja: `$env:JAVA_HOME = 'C:\apps\java\jdk-21.0.13.21'`. Solo vale en esa ventana. T8 agrega `gradle/gradle-daemon-jvm.properties` con la versión 21, que fija el JDK que construye. En Android Studio, elegir el 21 en "Gradle JDK" de este proyecto. |
-| Node.js 24 | Está activo el 22.24.0, y `nvm` no tiene el 24. | `nvm install 24`, sin `nvm use`, que lo cambiaría para todo el equipo. En la ventana de trabajo: `$env:Path = "$((Get-Item "$env:APPDATA\nvm\v24.*" \| Select-Object -Last 1).FullName);$env:Path"`. |
+| JDK 21 para Gradle | Resuelto el 2027-01-01: `JAVA_HOME` apunta al JDK 21. | Nada más que hacer en la terminal. `gradle/gradle-daemon-jvm.properties` fija la versión 21 para construir. En Android Studio, elegir el 21 en "Gradle JDK" de este proyecto. |
+| Node.js 24 | Resuelto el 2027-01-01: `nvm` tiene el 24.24.0. Sigue activo el 22.24.0. | No usar `nvm use`, que lo cambiaría para todo el equipo. En la ventana de trabajo: `$env:Path = "$((Get-Item "$env:NVM_HOME\v24.*" \| Select-Object -Last 1).FullName);$env:Path"`. |
 | Plataforma 37 de Android | Resuelto el 2027-01-01: están `android-37.0` y las build-tools 36.0.0. | Nada más que hacer. |
 | Emulador con Android 8 | Resuelto el 2027-01-01: está `WhiteLightPass_API_26`, con Android 8 y x86_64. | Arranca con `-no-window -no-snapshot -read-only -gpu swiftshader_indirect` y tarda entre 60 y 90 segundos. `recorrer.ps1` lo enciende y lo apaga solo. |
 
@@ -486,7 +486,7 @@ Sin dudas abiertas
 
 ## Cierre
 
-En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21) y Android (T8 a T13 y T22). Faltan la web (T14 a T18 y T23) y el cierre común (T19, T20 y T24).
+En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) y la web (T14 a T18 y T23). Falta el cierre común (T19, T20 y T24).
 
 **Desviaciones del plan, hasta T7:**
 
@@ -521,7 +521,7 @@ De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hac
 - **El recorrido usa la frase B:** el emulador no puede escribir la tilde de la frase A. Esa la escribe `AppFlowTest`.
 - **QA-19 en el recorrido:** los 10 cortes se hacen con `kill -9` desde dentro del emulador, entre 0 y 80 ms después del primer archivo. `am force-stop` tarda más en arrancar que todo el guardado; se usa en el de la lista ya vista.
 - **QA-12 y QA-07 en el recorrido** usan el usuario `root` del emulador. El de adb llega a su cuota antes de llenar el almacenamiento, y en Android 8 no puede apagar el wifi.
-- **El recorrido se detiene también a mitad de camino** si C: baja de 5 GB: el archivo de memoria de Windows crece mientras corre. También se detiene si su puerto lo usa otro emulador.
+- **El recorrido se detiene también a mitad de camino** si el disco de Windows o el del emulador (`ANDROID_AVD_HOME`) baja de 5 GB: el archivo de memoria de Windows crece mientras corre. También se detiene si su puerto lo usa otro emulador.
 
 **Comprobado en Android el 2027-01-01, en este PC y en el emulador con Android 8:**
 
@@ -532,3 +532,35 @@ De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hac
 | Aplicación real | `pwsh scripts/android/recorrer.ps1` | En verde: QA-01, QA-05 (memoria), QA-06, QA-07 sin red, QA-12 con 0 KB libres y QA-19 |
 | QA-19 | Incluido en `recorrer.ps1` | 7 cortes sin bóveda, 3 con ella completa y ninguna alterada |
 | Medida de QA-11, solo para saber que funciona | La orden de 4.2, en el emulador | 18 pasadas; las 20 comprobaciones, entre 0,626 y 0,789 s; con 512 pasadas, 37,2 s. No vale para QA-11: falta el teléfono (T24). |
+
+**Desviaciones del plan, en la web (T14 a T18 y T23):**
+
+- **Versiones:** `@angular/build` y `@angular/cli` son 22.3.2, la última publicada de esos dos paquetes; el resto de Angular es 22.3.4. Funcionan juntos.
+- **Sin servidor de Angular:** se quitaron los archivos de la plantilla que preparaban la página en un servidor. El límite de tamaño inicial sube a 2 MB, porque libsodium ocupa casi todo.
+- **`AccessState` y `ConnectionState`** están en `shared/state/`, por el mismo motivo que en Windows: las pantallas los necesitan y no pueden usar el almacén.
+- **`app.config.ts`** es el único archivo que puede unir todas las capas, y así lo permite ESLint. `core/` tiene además el arranque (`startup.ts`) y el cierre de la página (`page/page-closing.ts`).
+- **Pantallas cargadas por adelantado,** para que crear y abrir funcionen si se pierde la conexión.
+- **jsdom y libsodium:** las pruebas siguen en jsdom, con un archivo de preparación que iguala sus tipos de bytes, en vez de pasar `vault-file/` al entorno de Node.
+- **Pestaña única:** el plan no decía cuánto esperar el bloqueo. La página solo avisa de otra pestaña si otra lo tiene de verdad; antes lo decía también si el navegador tardaba en responder. Salió en el recorrido.
+- **Copia alterada:** el estado se guarda antes de mostrar el aviso. Al revés, recargar en ese instante volvía a pedir la frase. Salió en el recorrido.
+- **`scripts/web/Node24.ps1` y `OtherWindow.ps1`** son dos archivos más que los de T23. El primero busca Node.js 24 sin cambiar la versión activa; el segundo pone otra ventana al frente. `scripts/CheckReport.ps1` admite ahora ejecutar un programa en una carpeta.
+- **QA-06 en el recorrido:** en Chromium y Edge se comprueba que la página nota que deja de verse. En Firefox no se puede, porque Playwright le hace creer que siempre está a la vista: allí solo se comprueba que la ventana se tapa, se minimiza y vuelve.
+- **QA-16 en el recorrido** es un caso más: busca las frases en todos los archivos del perfil del navegador.
+- **QA-19 en el recorrido:** 5 cierres durante el guardado, entre 0 y 100 ms, y uno más con la bóveda ya creada, en cada navegador.
+- **"Chromium"** es el que trae Playwright, versión 161, más nuevo que el Chrome publicado, el 159. El anterior es el 158.
+
+**Comprobado en la web el 2027-01-02, en este PC:**
+
+| Comprobación | Comando | Resultado |
+|--------------|---------|-----------|
+| Todo lo anterior al recorrido | `pwsh scripts/web/verificar.ps1` | En verde: Prettier, ESLint, tipos de `e2e/`, build sin advertencias y 212 pruebas |
+| Navegadores | `pwsh scripts/web/recorrer.ps1` | En verde tres veces seguidas: QA-01, 02, 05, 06, 07, 08, 10, 12, 13, 15, 16, 18 y 19, en Chromium, Edge y Firefox; QA-12 solo en Chromium y Edge; QA-01 y QA-07 también en Chrome 158 |
+| QA-19 | Incluido en `recorrer.ps1` | 18 navegadores terminados de golpe: 6 con la bóveda completa, 12 sin ella y ninguna alterada. Aparte, 48 cierres con la bóveda ya creada: las 48 siguen ahí |
+| QA-11 | En `WhiteLightPassWeb`, con Node.js 24 y `WLP_MANUAL_CHECKS` en 1: `npx playwright test --project=Medida` | 22 pasadas; las 20 comprobaciones, entre 0,892 y 1,283 s; con 512 pasadas, 23,3 s |
+
+**Automatizado:**
+
+| Qué | Qué reemplaza |
+|-----|---------------|
+| `scripts/comprobar.ps1` | Ejecutar y leer por separado los scripts de cada aplicación. Muestra una línea por script y solo lo que falla; con `-Recorrer`, también los recorridos. |
+| Skill `comprobar-aplicaciones` | Volver a averiguar qué script usar según el cambio, dónde mirar si falla, las causas ya vistas en las tres aplicaciones y cómo agregar los casos de otra historia. |

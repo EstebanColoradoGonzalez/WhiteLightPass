@@ -6,7 +6,7 @@ Ejecuta las pruebas de Android en un emulador y recorre QA-01, 05, 06, 07, 12 y 
 Uso, desde la raíz del repositorio: pwsh scripts/android/recorrer.ps1
 Enciende sin ventana el emulador WhiteLightPass_API_26 (Android 8) y lo apaga al final, sin guardar cambios.
 Nunca usa un teléfono ni otro emulador, aunque estén conectados. Solo maneja la versión de desarrollo.
-Se detiene si C: tiene menos de 5 GB libres.
+Se detiene si quedan menos de 5 GB libres en el disco de Windows o en el del emulador (ANDROID_AVD_HOME).
 Termina con código 0 solo si todo pasó. El registro queda en scripts/registros/android-recorrer/, con los
 textos de la pantalla y el logcat de cada caso que falle: la aplicación no permite capturas.
 #>
@@ -167,7 +167,7 @@ function Invoke-Walk {
 
     Test-Case 'QA-12' 'Avisar si la bóveda no se pudo guardar' {
         Reset-App
-        $disk = Get-FreeDiskGigabytes
+        $disk = Get-FreeDiskGigabytes $EmulatorDrive
         try {
             $warnings = Open-Warnings
             Set-StorageFull
@@ -181,7 +181,7 @@ function Invoke-Walk {
         }
         finally { $null = Invoke-Shell "su 0 rm -rf $FillFolder" }
         New-Vault
-        "quedaban $before KB; C: bajó {0:0.0} GB" -f [Math]::Max(0, $disk - (Get-FreeDiskGigabytes))
+        "quedaban $before KB; $EmulatorDrive bajó {0:0.0} GB" -f [Math]::Max(0, $disk - (Get-FreeDiskGigabytes $EmulatorDrive))
     }
 
     Test-Case 'QA-19' 'Sobrevivir a un cierre de golpe al crear' {

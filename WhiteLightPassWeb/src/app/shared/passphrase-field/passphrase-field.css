@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.field {
+  display: flex;
+  gap: 0.25rem;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+}
+
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+p {
+  margin: 0.25rem 0 0;
+}

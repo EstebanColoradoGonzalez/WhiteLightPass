@@ -5,7 +5,7 @@ $AppOutputs = "$AndroidProject/app/build"
 
 function Find-Jdk21 {
     $candidates = @($env:JAVA_HOME) + @(
-        Get-Item 'C:\apps\java\jdk-21*', "$env:ProgramFiles\*\jdk-21*", "$env:ProgramFiles\Android\Android Studio\jbr" -ErrorAction Ignore |
+        Get-Item "$env:ProgramFiles\*\jdk-21*", "$env:ProgramFiles\Android\Android Studio\jbr" -ErrorAction Ignore |
             ForEach-Object FullName)
     return $candidates | Where-Object {
         $_ -and (Test-Path "$_\bin\java.exe") -and (Get-Content "$_\release" -Raw -ErrorAction Ignore) -match 'JAVA_VERSION="21\.'

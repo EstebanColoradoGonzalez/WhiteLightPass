@@ -1,0 +1,35 @@
+<label [for]="fieldId()">{{ texts().label }}</label>
+<div class="field">
+  <!-- The browser must not correct, suggest nor save what is written (blueprint, 8). -->
+  <input
+    #field
+    [id]="fieldId()"
+    [type]="isVisible() ? 'text' : 'password'"
+    [value]="value()"
+    [disabled]="isDisabled()"
+    [attr.aria-invalid]="error() ? true : null"
+    [attr.aria-describedby]="error() ? fieldId() + '-error' : null"
+    autocomplete="off"
+    autocapitalize="off"
+    autocorrect="off"
+    spellcheck="false"
+    (input)="write($event)"
+  />
+  <button
+    type="button"
+    [attr.aria-label]="isVisible() ? texts().hide : texts().show"
+    [title]="isVisible() ? texts().hide : texts().show"
+    (click)="isVisible.set(!isVisible())"
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      @if (isVisible()) {
+        <path d="M4 4l16 16" />
+      }
+    </svg>
+  </button>
+</div>
+@if (error()) {
+  <p class="error" role="alert" [id]="fieldId() + '-error'">{{ error() }}</p>
+}

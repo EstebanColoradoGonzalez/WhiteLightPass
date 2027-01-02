@@ -16,12 +16,18 @@ $EmulatorProgram = Join-Path $Sdk 'emulator\emulator.exe'
 $WalkClock = [Diagnostics.Stopwatch]::StartNew()
 $WalkLimitSeconds = 1200
 
-function Get-FreeDiskGigabytes { return (Get-PSDrive C).Free / 1GB }
+# Where the emulator writes: its own folder, if the variable says one, or the one of the user.
+$EmulatorDrive = [IO.Path]::GetPathRoot($(if ($env:ANDROID_AVD_HOME) { $env:ANDROID_AVD_HOME } else { $env:USERPROFILE }))
+# The memory file of Windows is in the system drive and grows while the emulator and Gradle run.
+$WatchedDrives = @([IO.Path]::GetPathRoot($env:SystemRoot), $EmulatorDrive) | Sort-Object -Unique
 
-# The memory file of Windows is also in C: and grows while the emulator and Gradle run.
+function Get-FreeDiskGigabytes([string] $Drive) { return [IO.DriveInfo]::new($Drive).AvailableFreeSpace / 1GB }
+
 function Get-DiskObstacle {
-    $disk = Get-FreeDiskGigabytes
-    if ($disk -lt $MinFreeDiskGigabytes) { return 'C: tiene {0:0.0} GB libres y hacen falta {1}' -f $disk, $MinFreeDiskGigabytes }
+    foreach ($drive in $WatchedDrives) {
+        $disk = Get-FreeDiskGigabytes $drive
+        if ($disk -lt $MinFreeDiskGigabytes) { return '{0} tiene {1:0.0} GB libres y hacen falta {2}' -f $drive, $disk, $MinFreeDiskGigabytes }
+    }
 }
 
 # Runs adb with a limit, so a stuck emulator cannot stop the script for ever.

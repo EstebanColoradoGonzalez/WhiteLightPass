@@ -1,7 +1,7 @@
 # Índice del proyecto: WhiteLightPass
 
 - **Fase:** Construir
-- **Sigue:** `implementar-historia` con US-001, la web, desde T14
+- **Sigue:** `implementar-historia` con US-001: T19, T20 y T24. Después, revisar y cerrar
 
 ## Documentos
 
@@ -46,3 +46,4 @@ Los pasos están en la sección 4.2 del plan de cada historia.
 | US-035: la versión 1 del formato admite hasta 512 pasadas de Argon2id (plan de US-001, sección 5). Falta decidir qué responde INT-09 si un equipo necesita más. | detallar-historia |
 | US-015: el permiso de Google en Android depende del identificador de la aplicación. Habrá que registrar también el de desarrollo, terminado en `.debug`. | detallar-historia |
 | El blueprint (3) fija el BOM de Compose 2026.12.00 y compilar contra Android 37.0, pero esa versión exige 37.1. El 2027-01-01 el usuario eligió usar 2026.09.00, que es la que está en el código. Falta corregir la tabla. | disenar-arquitectura |
+| Los estándares (1) todavía dicen que Android y la web son la plantilla inicial, y a su tabla de comandos le falta `pwsh scripts/comprobar.ps1`, que ejecuta los scripts de las tres aplicaciones. | definir-estandares |

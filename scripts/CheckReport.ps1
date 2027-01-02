@@ -39,10 +39,11 @@ function Complete-Report([double] $Seconds) {
 }
 
 # Starts a program whose output goes to its own file, so that several can run at once.
-function Start-Tool([string] $Name, [string[]] $Arguments, [int] $LimitSeconds, [string] $Program = 'dotnet') {
+# It runs in the root of the repository, or in the folder given, which starts there.
+function Start-Tool([string] $Name, [string[]] $Arguments, [int] $LimitSeconds, [string] $Program = 'dotnet', [string] $Folder = '.') {
     $output = Join-Path $ReportFolder "$Name.log"
     $options = @{
-        FilePath = $Program; ArgumentList = $Arguments; WorkingDirectory = $RepositoryRoot; PassThru = $true
+        FilePath = $Program; ArgumentList = $Arguments; WorkingDirectory = Join-Path $RepositoryRoot $Folder; PassThru = $true
         NoNewWindow = $true; RedirectStandardOutput = $output; RedirectStandardError = "$output.err"
         # English, because the findings are read from the output. No nodes stay alive holding the files.
         Environment = @{ DOTNET_CLI_UI_LANGUAGE = 'en'; MSBUILDDISABLENODEREUSE = '1' }

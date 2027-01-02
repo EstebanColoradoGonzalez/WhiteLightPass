@@ -1,0 +1,34 @@
+<h1>Abrir la bóveda</h1>
+<form novalidate (submit)="$event.preventDefault(); unlock()">
+  @if (!isCopyTampered()) {
+    <app-passphrase-field
+      fieldId="passphrase"
+      [texts]="{
+        label: 'Frase maestra',
+        show: 'Ver la frase maestra',
+        hide: 'Ocultar la frase maestra',
+      }"
+      [value]="passphrase()"
+      [error]="passphraseError()"
+      [isDisabled]="isWorking()"
+      (valueChange)="changePassphrase($event)"
+    />
+  }
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+  <p role="status">{{ isWorking() ? 'Comprobando la frase maestra…' : '' }}</p>
+  @if (!isCopyTampered()) {
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="isWorking()">Abrir</button>
+    </div>
+  }
+</form>
+@if (warnings().length > 0) {
+  <app-warning-dialog
+    heading="Antes de abrir la bóveda"
+    [warnings]="warnings()"
+    (accepted)="unlock(true)"
+    (cancelled)="warnings.set([])"
+  />
+}

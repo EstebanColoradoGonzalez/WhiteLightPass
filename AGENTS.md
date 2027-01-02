@@ -27,7 +27,9 @@ En cambios pequeños, sin un flujo:
 <!-- Los creados para este proyecto, en `.claude/skills/` o `.github/skills/`. Su nombre no empieza por `elipse-`.
      Ej.: | generar-factura | Al crear o cambiar una factura | -->
 
-Aún no hay.
+| Skill | Cuándo usarlo |
+|-------|---------------|
+| comprobar-aplicaciones | Al terminar una tarea o antes de cerrar una historia, para comprobar Windows, Android y la web, y al agregar casos a los scripts |
 
 ## Reglas propias
 

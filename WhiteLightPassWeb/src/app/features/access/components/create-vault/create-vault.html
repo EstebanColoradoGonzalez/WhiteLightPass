@@ -1,0 +1,43 @@
+<h1>Crear la bóveda</h1>
+<form novalidate (submit)="$event.preventDefault(); create()">
+  <app-passphrase-field
+    fieldId="passphrase"
+    [texts]="{
+      label: 'Frase maestra',
+      show: 'Ver la frase maestra',
+      hide: 'Ocultar la frase maestra',
+    }"
+    [value]="passphrase()"
+    [error]="passphraseError()"
+    [isDisabled]="isWorking()"
+    (valueChange)="changePassphrase($event)"
+  />
+  <app-passphrase-field
+    fieldId="repetition"
+    [texts]="{
+      label: 'Repetir la frase maestra',
+      show: 'Ver la repetición',
+      hide: 'Ocultar la repetición',
+    }"
+    [value]="repetition()"
+    [error]="isRepetitionDifferent() ? 'No coinciden' : ''"
+    [isDisabled]="isWorking()"
+    (valueChange)="changeRepetition($event)"
+  />
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+  <p role="status">{{ isWorking() ? 'Creando la bóveda…' : '' }}</p>
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="isWorking()">Crear</button>
+    <button type="button" routerLink="/welcome" [disabled]="isWorking()">Volver</button>
+  </div>
+</form>
+@if (warnings().length > 0) {
+  <app-warning-dialog
+    heading="Antes de crear la bóveda"
+    [warnings]="warnings()"
+    (accepted)="create(true)"
+    (cancelled)="warnings.set([])"
+  />
+}

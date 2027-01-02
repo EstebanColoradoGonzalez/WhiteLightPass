@@ -42,7 +42,7 @@ Desde la raíz del repositorio:
 | `pwsh scripts/android/verificar.ps1` | ktlint, Android Lint, las pruebas en el PC y los dos APK. No necesita dispositivo. |
 | `pwsh scripts/android/recorrer.ps1` | Enciende sin ventana el emulador, ejecuta sus pruebas y comprueba los casos de US-001 en la aplicación real |
 
-Terminan con código 0 solo si todo pasó. El registro completo queda en `scripts/registros/`, que Git ignora. El recorrido nunca usa un teléfono ni otro emulador, aunque estén conectados, y apaga el suyo sin guardar cambios. Necesita 5 GB libres en C: y 4 GB de memoria.
+Terminan con código 0 solo si todo pasó. El registro completo queda en `scripts/registros/`, que Git ignora. El recorrido nunca usa un teléfono ni otro emulador, aunque estén conectados, y apaga el suyo sin guardar cambios. Necesita 5 GB libres en el disco de Windows y en el del emulador, y 4 GB de memoria.
 
 Los comandos sueltos, como formatear o ejecutar un solo archivo de pruebas, están en los [estándares](../docs/architecture/coding-standards.md), sección 1.2. Lo que se comprueba a mano está en el [plan de US-001](../docs/domain/stories/US-001-crear-y-abrir-la-boveda/plan.md), sección 4.2.
 

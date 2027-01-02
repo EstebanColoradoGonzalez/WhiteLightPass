@@ -39,8 +39,6 @@ Los tres clientes operan sobre el **mismo contenedor cifrado** almacenado en Goo
 
 ```
 WhiteLightPass/
-├── docs_legacy/                    # Documentación original, solo de consulta
-│   └── resumen-para-elipse.md      # Resumen de la idea
 ├── WhiteLightPassDesktop/          # .NET / WinUI
 ├── WhiteLightPassMobile/           # Kotlin / Android
 └── WhiteLightPassWeb/              # Angular / TypeScript
@@ -48,11 +46,7 @@ WhiteLightPass/
 
 ## Documentación
 
-La documentación se está rehaciendo desde cero. La idea original está en el [resumen](docs_legacy/resumen-para-elipse.md) y en tres documentos de consulta:
-
-- **[Definición del Sistema](docs_legacy/domain/definition/system_definition_document.md)** — Arquitectura abstracta del sistema: ontología, dinámica, invariantes, modelo de adaptación. Agnóstico a la implementación.
-- **[Visión del Producto](docs_legacy/domain/definition/product_vision_document.md)** — Declaración del problema, propuesta de valor, público objetivo, objetivos, KPIs y anti-objetivos.
-- **[Requerimientos](docs_legacy/domain/definition/requirements_document.md)** — 42 requerimientos funcionales (10 módulos) y 37 requerimientos no funcionales (8 categorías de atributos de calidad).
+La documentación se está rehaciendo desde cero. La vigente está en [docs/](docs/index.md).
 
 ## Estado
 

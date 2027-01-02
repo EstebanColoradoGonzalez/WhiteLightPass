@@ -1,12 +1,18 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+
+import { ScreenNavigator } from './core/navigation/screen-navigator';
+import { Startup } from './core/startup';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet],
   templateUrl: './app.html',
-  styleUrl: './app.css'
 })
 export class App {
-  protected readonly title = signal('WhiteLightPassWeb');
+  protected readonly isOnlyTab = inject(Startup).isOnlyTab;
+
+  constructor() {
+    if (this.isOnlyTab) inject(ScreenNavigator).start();
+  }
 }

@@ -1,0 +1,11 @@
+<!-- "cancel" is the Escape key. -->
+<dialog #dialog aria-labelledby="warnings-title" (cancel)="cancelled.emit()">
+  <h2 id="warnings-title">{{ heading() }}</h2>
+  @for (warning of warnings(); track warning) {
+    <p>{{ warning }}</p>
+  }
+  <div class="actions">
+    <button type="button" class="primary" (click)="accepted.emit()">Aceptar</button>
+    <button type="button" (click)="cancelled.emit()">Cancelar</button>
+  </div>
+</dialog>

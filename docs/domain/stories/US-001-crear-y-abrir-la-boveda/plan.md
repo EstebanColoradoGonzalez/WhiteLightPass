@@ -124,7 +124,7 @@ La copia **no se revisa al iniciar**, sino cuando el usuario entrega una frase:
 |---------|---------------------|-------------------|
 | Se inicia por primera vez después de la alteración | El acceso guardado es `LOCKED`. Muestra la apertura normal, porque aún no sabe que está alterada. | Sí |
 | El usuario entrega una frase y acepta las advertencias | Si falla la fila 1 o 3 de 1.1, responde ERR-COPIA-ALTERADA sin calcular la clave: pasa con cualquier frase. Si falla la 6 o la 7, solo se descubre con la frase correcta. | Es la última vez |
-| Justo después de descubrirlo | El acceso pasa a `TAMPERED_COPY` y se guarda. La apertura muestra el mensaje y quita el campo y el botón "Abrir". | No |
+| Justo después de descubrirlo | Se guarda `TAMPERED_COPY` y solo después el acceso pasa a ese estado, para que un cierre en ese instante no vuelva a pedir la frase. La apertura muestra el mensaje y quita el campo y el botón "Abrir". | No |
 | Se vuelve a iniciar | Lee `TAMPERED_COPY` y muestra el mismo mensaje desde el principio. No ofrece crear otra. | No |
 
 **Comprobado contra la historia:**
@@ -222,10 +222,12 @@ Es la primera historia: el código actual es la plantilla inicial de cada herram
 
 | Elemento | Decisión | Motivo |
 |----------|----------|--------|
-| `WhiteLightPassDesktop/App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `app.manifest`, `Assets/`, `Properties/` y el `.csproj` | Se usan; pasan a `WhiteLightPassDesktop/App/` | El blueprint (10) pide que el proyecto actual sea `App`. |
+| `WhiteLightPassDesktop/App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `app.manifest`, `Properties/` y el `.csproj` | Se usan; pasan a `WhiteLightPassDesktop/App/` | El blueprint (10) pide que el proyecto actual sea `App`. |
 | `WhiteLightPassDesktop/Package.appxmanifest` | Se quita | `App` no se empaqueta. |
 | `WhiteLightPassDesktop/WhiteLightPassDesktop.slnx` | Se usa | Se le agregan `Core` y `Tests`. |
-| Proyecto de `WhiteLightPassMobile/`, con su paquete, iconos y Gradle | Se usa | Solo cambian versiones y dependencias. |
+| Iconos de la plantilla: `App/Assets/` en Windows, `ic_launcher*` en Android y `public/favicon.ico` en la web | Se reemplazan | Por el logo del usuario (T27). |
+| `scripts/logo/convertir.ps1` | Se crea | Ninguna herramienta del proyecto convierte imágenes. |
+| Proyecto de `WhiteLightPassMobile/`, con su paquete y Gradle | Se usa | Solo cambian versiones y dependencias. |
 | `appcompat`, `material` y `espresso-core` en Android | Se quitan | No están en el blueprint. Las pantallas usan Compose. |
 | `WhiteLightPassMobile/app/src/main/res/xml/backup_rules.xml` y `data_extraction_rules.xml` | Se usan | Se completan para excluir todo de las copias de seguridad. |
 | Proyecto de `WhiteLightPassWeb/`, con `angular.json` y los `tsconfig` | Se usa | Solo cambian versiones y pruebas. |
@@ -233,6 +235,7 @@ Es la primera historia: el código actual es la plantilla inicial de cada herram
 | `app.html` de la web y las pruebas de ejemplo de las tres | Se reemplazan | Son la página y las pruebas de demostración. |
 | Libsodium: NSec, lazysodium-android y libsodium-wrappers-sumo; en las pruebas de Android en el PC, lazysodium-java | Se usan | ADR-005 y blueprint 3. No se escribe cifrado propio. |
 | Todas las piezas de la sección 1 | Se crean | No hay equivalente. |
+| `scripts/CaseSelection.ps1` | Se crea una sola vez | Interpreta `-Casos` y `-Rapido` para los tres recorridos (T25). `scripts/CheckReport.ps1` solo informa, y también lo usan los `verificar.ps1`. |
 | `InMemoryDeviceStorage` y reloj simulado, uno por aplicación | Se crean una sola vez | Los necesitan las pruebas de acceso y de pantallas (EST-37). |
 | `docs_legacy/` | No se usa | Describe otro cifrado y otro formato. |
 
@@ -252,10 +255,10 @@ Es la primera historia: el código actual es la plantilla inicial de cada herram
 | EST-27, EST-29 | T3 a T5, T10, T11, T15, T16 |
 | EST-30 | Los tipos con la frase, la clave y los cambios: T3, T5, T10, T11, T15, T16 |
 | EST-32 | La lectura de la copia y de `device.json`: T3, T4, T10, T11, T15 |
-| EST-33 a EST-35, EST-39 | Todas las pruebas |
+| EST-33 a EST-35, EST-39 | Todas las pruebas. EST-33, la prueba antes de la corrección: T26. EST-35, la historia en los títulos de `e2e/`: T25 |
 | EST-36, EST-41 | T1, T3, T10, T15, T19 |
 | EST-38 | Las medidas de QA-11 y QA-12 con disco real se ejecutan aparte |
-| EST-40 | T7, T13, T18 |
+| EST-40 | T7, T13, T18, y los recorridos de T25 |
 | EST-42 | `DeviceData`: T4, T11, T15 |
 
 ## 4. Tareas
@@ -344,9 +347,42 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
   - **Chrome anterior:** repite QA-01 y QA-07 con la versión anterior de Chrome for Testing, que se descarga aparte y se indica con `executablePath`.
 - [x] **T18. Comprobar la web completa**: `e2e/key-timing.measurement.ts`. Cubre: CA-08, RNF-16. Pruebas: `scripts/web/` en verde y QA-11 en un navegador de este PC, con la medida, que se ejecuta aparte. No espera ninguna comprobación a mano.
 
+### Común: recorridos, copia alterada y logo
+
+Va antes del cierre común. Las rutas de T25 parten de la raíz, salvo `e2e/`, `src/` y `playwright.config.ts`, que son de la web.
+
+- [ ] **T25. Recorrer solo lo necesario**: `scripts/CaseSelection.ps1`, `scripts/windows/recorrer.ps1`, `scripts/android/recorrer.ps1` y `Emulator.ps1`, `scripts/web/recorrer.ps1`, `playwright.config.ts`, `e2e/`, `src/app/features/access/components/create-vault/create-vault.spec.ts` y `unlock-vault/unlock-vault.spec.ts`, `.claude/skills/comprobar-aplicaciones/SKILL.md`. Cubre: EST-35 y los estándares (1.2); en la web, CA-02, CA-06 y CA-07 pasan a probarse sin navegador. Pruebas: QA-02, QA-08 y QA-10 de la web en `src/`, y los recorridos de "Se da por hecha".
+  - **Parámetros:** `-Casos "US-001 QA-05,US-001 QA-07"` y `-Rapido` (US-001 QA-01 y QA-07) en los tres `recorrer.ps1`; `-DejarEncendido`, solo en Android y combinable con los otros dos. Los interpreta `CaseSelection.ps1`. Sin parámetros, el recorrido sigue completo. `scripts/comprobar.ps1` no cambia.
+  - **Reglas comunes:** los casos se llaman `US-001 QA-NN` en los tres scripts y corren en el orden del script. Uno que no existe da `FALLA` y los demás siguen. `-Casos` junto con `-Rapido` termina con código 2, sin compilar nada. Si un caso elegido necesita una bóveda y QA-01 no está entre los elegidos, el script la crea antes; si no puede, da `FALLA`.
+  - **Windows:** QA-18 deja de exigir 8 ejecuciones: abre y cierra la bóveda por su cuenta, y exige haber observado al menos la creación y esa apertura, todas sin red. QA-15 repone `vault.wlp` y `device.json` al terminar, para que QA-18 pueda abrirla después.
+  - **Android, casos:** con `-Casos` o `-Rapido` no corre `connectedDebugAndroidTest` ni se construye su APK.
+  - **Android, emulador:** `-DejarEncendido` anota el proceso y su hora de inicio en `scripts/registros/emulador.json`. La siguiente ejecución usa ese emulador solo si coinciden proceso, hora, puerto y nombre; cualquier otro se rechaza, como antes. La primera sin el parámetro lo apaga y borra la anotación. Se inicia oculto y sin guardar su salida: si no, dejaría abierta la salida del script, y su registro bloquearía la limpieza de la ejecución siguiente. Al reutilizarlo se restablecen la red, el espacio y la pantalla, y no se exigen los 4 GB de memoria libre. Si no logra encender, se apaga aunque lleve el parámetro.
+  - **Web, casos que salen:** QA-02, QA-08 y QA-10 no necesitan un navegador real. Primero se agregan dos pruebas: en `create-vault.spec.ts`, cancelar con Escape (evento `cancel` del diálogo) y reiniciar sin bóveda; en `unlock-vault.spec.ts`, volver a advertir después de aceptar y reiniciar. Después se quitan sus tres pruebas de `e2e/` y sus filas de `$Cases`.
+  - **Web, títulos:** los otros 15 títulos de `e2e/` empiezan por `US-001 QA-NN`. También cambian `$Cases`, su búsqueda y los filtros de `playwright.config.ts` (QA-01, QA-07 y QA-12). Los comentarios de `src/` no cambian.
+  - **Web, selección:** el filtro para Playwright va sin espacios (`US-001.QA-05\b`), porque `Start-Process` partiría el texto. Solo se preparan los navegadores que pidan los casos elegidos; `-Rapido` usa solo Chromium.
+  - **Skill:** se corrige con `elipse-crear-skill`. Pruebas de un archivo al terminar una tarea, "Verificar todo" al terminar un grupo, parámetros, tiempos máximos y casos con su historia.
+  - **Se da por hecha** cuando en cada aplicación pasan el recorrido completo, `-Rapido` y un `-Casos` sin QA-01, y en Windows también QA-18 solo; un caso inexistente da rojo; en Android, dos ejecuciones seguidas con `-DejarEncendido` usan el mismo emulador y una sin él lo apaga; y `-Rapido` tarda 1 minuto o menos por aplicación, en Android con el emulador ya encendido. Los tiempos se anotan en el cierre.
+  - Al terminar, se anota en "Correcciones pendientes" del índice una fila para `definir-estandares`: quitar de los estándares (1 y 1.2) que los parámetros todavía no existen.
+- [ ] **T26. Guardar la copia alterada antes de mostrarla**: en Windows, `Core/Access/Access.cs`, `Tests/Access/AccessTests.cs` y `Tests/Storage/InMemoryDeviceStorage.cs`; en Android, `main/…/access/Access.kt`, `test/…/access/AccessTest.kt` y `test/…/storage/InMemoryDeviceStorage.kt`. Cubre: alcance, copia alterada hasta US-014. Pruebas: QA-15.
+  - **Primero la prueba, que debe fallar (EST-33):** al guardar el estado, el acceso todavía es `LOCKED`; después es `TAMPERED_COPY`. Es la de `access.spec.ts`, "given a tampered copy, when it is shown, then it is already saved". Para eso, cada `InMemoryDeviceStorage` avisa al escribir los datos del dispositivo.
+  - **Después la corrección:** `MarkAsTampered` y `markAsTampered` guardan y luego cambian el estado. Si no se puede guardar, el mensaje se muestra igual.
+  - Termina con `verificar.ps1` de Windows y Android en verde, y `pwsh scripts/windows/recorrer.ps1 -Casos "US-001 QA-15"`. En Android, QA-15 se prueba sin el recorrido.
+
+- [ ] **T27. Poner el logo y el icono**: `scripts/logo/logo.jpeg` y `convertir.ps1`; en Windows, `App/Assets/`, `App/App.csproj`, `App/MainWindow.xaml.cs` y `App/Screens/WelcomePage.xaml`; en Android, `app/src/main/res/` y `main/…/screens/access/WelcomeScreen.kt`; en la web, `public/`, `src/index.html` y la pantalla `welcome`; y los recorridos de Windows y la web. Cubre: lo que pidió el usuario el 2027-01-02; ningún criterio de la historia lo menciona. Pruebas: QA-01. Agregada a petición del usuario.
+  - **Original:** `docs/temp/logo.jpeg`, de 2048 × 2048 píxeles, se copia a `scripts/logo/logo.jpeg`, porque Git ignora `docs/temp/`. El de `docs/temp/` no se toca.
+  - **Conversión:** `convertir.ps1` genera todos los PNG e ICO con `System.Drawing`, sin instalar nada. Si cambia el logo, se vuelve a ejecutar. Se conserva el fondo rojo.
+  - **Recorte para los ICO y la bienvenida:** un cuadrado de 1480 píxeles con centro en (1024, 1018). Con la imagen completa, la llave casi no se vería a 16 píxeles.
+  - **Windows:** `Assets/AppIcon.ico`, con 16, 20, 24, 32, 40, 48, 64 y 256 píxeles, va en el programa (`ApplicationIcon`) y en la ventana y la barra de tareas (`AppWindow.SetIcon`), y se copia junto al programa. `Assets/Logo.png`, de 256 píxeles, va en la bienvenida. Se quitan los 7 PNG de la plantilla y sus líneas del `.csproj`: solo sirven para aplicaciones empaquetadas.
+  - **Android, icono:** `drawable-nodpi/ic_launcher_foreground.png`, de 432 píxeles, lleva la imagen completa al 85 %, centrada y con los bordes extendidos, para que ningún recorte del teléfono corte la llave. El fondo es el color `#440C0F`. `drawable/ic_launcher_monochrome.xml` es la silueta de la llave en un color, la única pieza redibujada: la usan los iconos temáticos de Android 13, y Lint la pide. `ic_launcher.xml` e `ic_launcher_round.xml` usan las tres piezas.
+  - **Android, lo demás:** `drawable-nodpi/logo.png`, de 384 píxeles, va en la bienvenida. Se quitan `drawable/ic_launcher_background.xml`, `drawable/ic_launcher_foreground.xml` y los 10 `.webp` de `mipmap-*dpi`: desde Android 8 siempre se usa el icono adaptable.
+  - **Web:** `public/favicon.ico`, con 16, 32 y 48 píxeles, reemplaza al de Angular. `public/logo.png`, de 256 píxeles, va en la bienvenida, servido desde la propia página (QA-18).
+  - **En la bienvenida:** va encima del título, mide 96 (píxeles en la web, unidades propias en Windows y Android) y tiene esquinas redondeadas. Es decorativo: los lectores de pantalla lo ignoran y los textos de 1.4 no cambian.
+  - **Pruebas:** QA-01 comprueba además, en Windows, que la ventana tiene icono, y en la web, que el logo carga y el icono responde. En Android, el build y Lint, y una captura de la pantalla de inicio del emulador, porque la aplicación no permite capturas propias.
+  - **Termina** con `verificar.ps1` y `recorrer.ps1 -Rapido` en verde en las tres, y después de mostrar al usuario los tamaños de 16 y 32 píxeles y esa captura.
+
 ### Común: cierre
 
-- [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios. Cada `recorrer.ps1` agrega QA-20: pone en la carpeta de desarrollo las copias de las otras dos aplicaciones, entrega la frase B y después la A. En Android, con `adb push` y `run-as`; en la web, escribiendo en IndexedDB desde Playwright.
+- [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios. Cada `recorrer.ps1` agrega `US-001 QA-20`, con las reglas de T25: pone en la carpeta de desarrollo las copias de las otras dos aplicaciones, entrega la frase B y después la A. En Android, con `adb push` y `run-as`; en la web, escribiendo en IndexedDB desde Playwright.
 - [ ] **T20. Ejecutar todo en GitHub Actions**: `.github/workflows/ci.yml`. Cubre: EST-40. Pruebas: los tres trabajos terminan en verde en un envío hecho por el usuario. Con cada envío, lint, pruebas y build de las tres aplicaciones en paralelo, con los comandos de los estándares; Android incluye un emulador con Android 8, y la web, Chromium, Edge y Firefox. No publica nada ni ejecuta QA-11. Cada trabajo tiene un límite de 60 minutos, por si una prueba se queda calculando.
 - [ ] **T24. Medir QA-11 en el teléfono y en el otro PC**: sin archivos nuevos; usa las medidas de T7 y T13. Cubre: CA-08. Pruebas: QA-11, con los pasos de 4.2. La hace el usuario y es lo único a mano antes de cerrar la historia. Los tiempos se anotan en el cierre. Si alguna de las 20 comprobaciones baja de 0,5 s, o la de 512 pasadas tarda más de 60 s, la historia no se cierra y se corrige este plan con `planear-historia`.
 
@@ -356,8 +392,8 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 
 | Caso | Windows | Android | Web |
 |------|---------|---------|-----|
-| QA-01 | Pantallas y recorrido | Pantallas y `AppFlowTest` | `create-and-unlock.spec.ts` |
-| QA-02 | Acceso y pantallas | Acceso, pantallas y `AppFlowTest` | Acceso y `create-and-unlock.spec.ts` |
+| QA-01 | Pantallas y recorrido, también el icono de la ventana | Pantallas y `AppFlowTest` | `create-and-unlock.spec.ts`, también el logo y el icono |
+| QA-02 | Acceso y pantallas | Acceso, pantallas y `AppFlowTest` | Acceso y pantallas |
 | QA-03 | Pantallas, una prueba por fila | Pantallas, una por fila | Pantallas, una por fila |
 | QA-04 | Acceso, una prueba por frase | Acceso, una por frase | Acceso, una por frase |
 | QA-05 | Acceso, con una instancia nueva sobre el mismo almacén; recorrido | `AppFlowTest`: cierra la Activity y la vuelve a iniciar; recorrido, memoria; a mano, recientes | `create-and-unlock.spec.ts`: cerrar, recargar, atrás y escribir la dirección |
@@ -365,7 +401,7 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 | QA-07 | Pantallas: aviso de trabajo y segunda pulsación ignorada; recorrido, que comprueba que no usa la red; a mano, sin conexión | Pantallas; recorrido, sin conexión | `create-and-unlock.spec.ts`, sin conexión |
 | QA-08 | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase | Acceso y pantallas, una por frase |
 | QA-09 | Acceso | Acceso | Acceso |
-| QA-10 | Acceso: la advertencia del navegador no aparece | Acceso: no aparece | Acceso y `create-and-unlock.spec.ts`: aparece las cinco veces |
+| QA-10 | Acceso: la advertencia del navegador no aparece | Acceso: no aparece | Acceso y pantallas: aparece cada vez, también después de aceptarla y de reiniciar |
 | QA-11 | `KeyTimingMeasurement`, aparte; en el otro PC, T24 | `KeyTimingMeasurement`, aparte; en el teléfono, T24 | `key-timing.measurement.ts`, aparte |
 | QA-12 | Acceso y pantallas con almacén que falla; `FileDeviceStorageTests` con una escritura real que falla; a mano sin espacio | Igual que Windows; recorrido, sin espacio | Acceso y pantallas; `storage.spec.ts` con la cuota reducida, en Chromium |
 | QA-13 | Recorrido | No aplica: CA-10 no incluye Android | `single-tab.spec.ts` |
@@ -467,6 +503,9 @@ Se conecta por USB, se elige en la lista de dispositivos de Android Studio y se 
 - **Quitar de recientes en HyperOS:** puede no avisar a la aplicación. Por eso T12 bloquea también al empezar de nuevo. En el teléfono se prueba al terminar todas las historias (4.2).
 - **Lo que se sabrá tarde:** hasta T24 no se sabe si 512 pasadas sirven en el teléfono y en el otro PC; cambiar el máximo obligaría a corregir `FORMAT.md`, los casos compartidos y las tres aplicaciones. Y, salvo la medida de T24, la aplicación no se prueba con Android 16 hasta el final de todas las historias.
 - **jsdom y libsodium:** pueden no reconocer como iguales sus tipos de bytes. Si pasa, las pruebas de `vault-file/` se ejecutan en el entorno de Node de Vitest.
+- **Recorrido rápido en la web:** puede pasar de 1 minuto, porque antes construye la página. Si pasa, se busca la causa; no se sube el límite.
+- **Logo:** se usa PNG y no SVG, porque el original es un JPEG con resplandor y degradados, y habría que redibujarlo. A 16 píxeles se pierden los rayos y el adorno dorado: si la llave no se reconoce, se recorta más cerca solo en los tamaños pequeños.
+- **Casos elegidos en Android:** `-Casos` no ejecuta `AppFlowTest`. Lo que solo se prueba ahí se comprueba en el recorrido completo, al cerrar la historia.
 - **Emulador en GitHub Actions:** puede fallar por causas ajenas. Un fallo se revisa; no se repite hasta que pase ni se desactiva la prueba.
 
 **Lo que le falta a este PC**
@@ -486,7 +525,7 @@ Sin dudas abiertas
 
 ## Cierre
 
-En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) y la web (T14 a T18 y T23). Falta el cierre común (T19, T20 y T24).
+En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) y la web (T14 a T18 y T23). Faltan, en este orden, los recorridos (T25), la copia alterada (T26), el logo (T27) y el cierre común (T19, T20 y T24).
 
 **Desviaciones del plan, hasta T7:**
 

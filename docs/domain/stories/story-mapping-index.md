@@ -27,7 +27,7 @@ Cada historia se construye en las tres aplicaciones, Windows, Android y navegado
 
 | ID | Historia | Requisitos | Depende de | Estado |
 |----|----------|------------|------------|--------|
-| [US-001](US-001-crear-y-abrir-la-boveda/index.md) | Crear la bóveda y abrirla con la frase maestra | RF-01, RF-03, RF-04, RF-05, RF-13, RNF-03 | Ninguna | detallada |
+| [US-001](US-001-crear-y-abrir-la-boveda/index.md) | Crear la bóveda y abrirla con la frase maestra | RF-01, RF-03, RF-04, RF-05, RF-13, RNF-03 | Ninguna | planeada |
 | US-003 | Bloquear la bóveda a mano y por inactividad | RF-07, RF-08, RNF-05 | US-001 | pendiente |
 | US-010 | Instalar el sistema en Windows y Android, y actualizarlo sin perder la bóveda | RNF-14, RNF-15 | US-001 | pendiente |
 | US-011 | Usar el sistema desde su dirección web | RNF-08, RNF-16 | US-001 | pendiente |

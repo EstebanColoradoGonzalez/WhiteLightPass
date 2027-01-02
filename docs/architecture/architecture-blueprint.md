@@ -1,7 +1,7 @@
 ---
 estado: aprobado
-actualizado: 2027-01-01
-aprobado: 2027-01-01
+actualizado: 2027-01-02
+aprobado: 2027-01-02
 pasos-completados: []
 ---
 
@@ -99,7 +99,7 @@ Versiones comprobadas el 2026-12-31 en los registros oficiales de cada una.
 | Android: construcción | Android Gradle Plugin y Gradle | 9.5.3 y 9.9.4 | Versiones vigentes; el complemento exige Gradle 9.6 o superior. |
 | Android: Java para construir | JDK | 21 (LTS), con código para Java 17 | Tiene soporte largo. Se fija en el proyecto para que el PC y GitHub Actions usen el mismo. |
 | Android: versiones del sistema | SDK de Android | compila con 37.0; se dirige a 36; mínima 26 | Las librerías de esta tabla exigen compilar con 37. 36 es Android 16, el del teléfono, donde se puede probar. 26 es Android 8 (RNF-15). |
-| Android: pantallas | Jetpack Compose (BOM) | 2026.12.00 | Forma recomendada por Google para pantallas nativas. |
+| Android: pantallas | Jetpack Compose (BOM) | 2026.09.00 | Forma recomendada por Google para pantallas nativas. No se usa una más nueva porque las dos que hay, 2026.11.01 y 2026.12.00, exigen compilar con Android 37.1, y el proyecto compila con 37.0. Comprobado el 2027-01-02 en el repositorio de Google. |
 | Android: base de las pantallas | activity-compose y core-ktx | 1.13.1 y 1.20.0 | Conectan Compose con la Activity y con el sistema. |
 | Android: estado de las pantallas | lifecycle (viewmodel-compose, runtime-compose y viewmodel-navigation3) | 2.11.1 | ViewModel por pantalla, que se descarta al salir de ella (ADR-011). |
 | Android: navegación | Navigation 3 | 1.2.2 | La lista de pantallas es del sistema y se vacía al bloquear (ADR-011). |

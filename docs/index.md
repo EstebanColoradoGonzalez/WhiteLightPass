@@ -1,7 +1,7 @@
 # Índice del proyecto: WhiteLightPass
 
 - **Fase:** Construir
-- **Sigue:** `implementar-historia` con US-001: T19, T20 y T24. Después, revisar y cerrar
+- **Sigue:** `definir-estandares`, para atender su nota de "Para más adelante". Después, `implementar-historia` con US-001: T19, T20 y T24, y revisar y cerrar
 
 ## Documentos
 
@@ -11,7 +11,7 @@
 | 2 | [Especificación de requisitos](domain/definition/requirements-specification.md) | aprobado | 2026-12-31 |
 | 3 | [Modelo de dominio y estado](architecture/domain-and-state-model.md) | aprobado | 2026-12-31 |
 | 4 | [Contrato de interfaces](architecture/interfaces-contract.md) | aprobado | 2026-12-31 |
-| 5 | [Blueprint de arquitectura](architecture/architecture-blueprint.md) | aprobado | 2027-01-01 |
+| 5 | [Blueprint de arquitectura](architecture/architecture-blueprint.md) | aprobado | 2027-01-02 |
 | 6 | [Estándares de código](architecture/coding-standards.md) | aprobado | 2027-01-01 |
 | 7 | [Mapa de historias](domain/stories/story-mapping-index.md) | aprobado | 2026-12-31 |
 
@@ -45,5 +45,4 @@ Los pasos están en la sección 4.2 del plan de cada historia.
 | Antes de US-014: el blueprint (7.2) pide actualizar la aplicación si la copia tiene un formato más nuevo que ella, pero el contrato no tiene un error para ese caso. Falta agregarlo al diccionario (4.2) y a las interacciones que leen una copia. | definir-interfaces |
 | US-035: la versión 1 del formato admite hasta 512 pasadas de Argon2id (plan de US-001, sección 5). Falta decidir qué responde INT-09 si un equipo necesita más. | detallar-historia |
 | US-015: el permiso de Google en Android depende del identificador de la aplicación. Habrá que registrar también el de desarrollo, terminado en `.debug`. | detallar-historia |
-| El blueprint (3) fija el BOM de Compose 2026.12.00 y compilar contra Android 37.0, pero esa versión exige 37.1. El 2027-01-01 el usuario eligió usar 2026.09.00, que es la que está en el código. Falta corregir la tabla. | disenar-arquitectura |
 | Los estándares (1) todavía dicen que Android y la web son la plantilla inicial, y a su tabla de comandos le falta `pwsh scripts/comprobar.ps1`, que ejecuta los scripts de las tres aplicaciones. | definir-estandares |

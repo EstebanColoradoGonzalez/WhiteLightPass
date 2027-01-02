@@ -299,29 +299,29 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 
 ### CON-02: Aplicación de Android
 
-- [ ] **T8. Preparar el proyecto**: `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`, `gradle/gradle-daemon-jvm.properties`, `build.gradle.kts`, `app/build.gradle.kts`, `.editorconfig`, `test/…/architecture/DependencyTest.kt`. Cubre: RNF-15. Pruebas: los comandos de Android de los estándares (1.2) terminan bien.
+- [x] **T8. Preparar el proyecto**: `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`, `gradle/gradle-daemon-jvm.properties`, `build.gradle.kts`, `app/build.gradle.kts`, `.editorconfig`, `test/…/architecture/DependencyTest.kt`. Cubre: RNF-15. Pruebas: los comandos de Android de los estándares (1.2) terminan bien.
   - Primero se comprueba que compila con las versiones del blueprint, y que ktlint-gradle 15.0.1 funciona con Kotlin 2.5.0. Si no funciona, se detiene: los estándares se corrigen antes.
   - AGP 9 ya incluye Kotlin, así que se quita el complemento `kotlin-android`.
   - **JNA 5.17.0** se pide en formato `aar`: `implementation(variantOf(libs.jna) { artifactType("aar") })`.
   - **`lazysodium-android` 5.2.0** se agrega sin la copia de JNA que trae, porque con las dos la aplicación no se construye: `implementation(libs.lazysodium.android) { exclude(group = "net.java.dev.jna", module = "jna") }`.
   - **`lazysodium-java` 5.2.0** se agrega solo con `testImplementation` y conserva su JNA en formato `jar`: es el que trae la parte para Windows y Linux, que el `aar` no tiene. Por eso la exclusión va solo en `lazysodium-android`, nunca en todo el proyecto.
   - Se da por bueno cuando `assembleDebug` termina bien y una prueba en `test/` calcula Argon2id con libsodium. T10 reemplaza esa prueba por las suyas.
-- [ ] **T9. Proteger lo que Android guarda por su cuenta**: `app/src/main/AndroidManifest.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`, `res/values/themes.xml`, `androidTest/…/PlatformProtectionTest.kt`. Cubre: REG-02, RNF-08. Pruebas: QA-16, QA-18. Sin copia de seguridad ni traspaso a otro teléfono, y sin el permiso `INTERNET`.
-- [ ] **T10. Construir la bóveda cifrada y el historial**: `main/…/Result.kt`, `ErrorCode.kt`, `ErrorMessages.kt`, `history/`, `vaultfile/`. Cubre: CA-05, CA-06, REG-01, REG-07. Pruebas: QA-14, QA-15, QA-17, en `test/…/vaultfile/VaultFileTest.kt` y `SharedVaultCasesTest.kt`; y `androidTest/…/vaultfile/SharedVaultCasesTest.kt`, que abre los mismos casos con `lazysodium-android`. El máximo de pasadas y `ErrorMessages.kt`, como en T3.
-- [ ] **T11. Construir el almacén, el acceso y el estado del dispositivo**: `main/…/storage/`, `access/`, `device/`. Cubre: CA-01 a CA-06, CA-08, CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-12, QA-15, QA-16, QA-19, en `test/…/storage/`, `access/` y `device/`, con los mismos nombres que en Windows. El almacén recibe su carpeta por constructor, para probarlo en el PC. El máximo de pasadas, como en T5.
-- [ ] **T12. Construir las pantallas**: `main/…/MainActivity.kt`, `composition/`, `screens/`, `app/src/main/res/values/strings.xml`, `test/…/screens/`, `androidTest/…/AppFlowTest.kt`. Cubre: CA-01 a CA-06. Pruebas: QA-01, QA-02, QA-03, QA-05, QA-06, QA-07, QA-08, QA-12, QA-15.
+- [x] **T9. Proteger lo que Android guarda por su cuenta**: `app/src/main/AndroidManifest.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`, `res/values/themes.xml`, `androidTest/…/PlatformProtectionTest.kt`. Cubre: REG-02, RNF-08. Pruebas: QA-16, QA-18. Sin copia de seguridad ni traspaso a otro teléfono, y sin el permiso `INTERNET`.
+- [x] **T10. Construir la bóveda cifrada y el historial**: `main/…/Result.kt`, `ErrorCode.kt`, `ErrorMessages.kt`, `history/`, `vaultfile/`. Cubre: CA-05, CA-06, REG-01, REG-07. Pruebas: QA-14, QA-15, QA-17, en `test/…/vaultfile/VaultFileTest.kt` y `SharedVaultCasesTest.kt`; y `androidTest/…/vaultfile/SharedVaultCasesTest.kt`, que abre los mismos casos con `lazysodium-android`. El máximo de pasadas y `ErrorMessages.kt`, como en T3.
+- [x] **T11. Construir el almacén, el acceso y el estado del dispositivo**: `main/…/storage/`, `access/`, `device/`. Cubre: CA-01 a CA-06, CA-08, CA-09, RES-02. Pruebas: QA-02, QA-04, QA-05, QA-08, QA-09, QA-12, QA-15, QA-16, QA-19, en `test/…/storage/`, `access/` y `device/`, con los mismos nombres que en Windows. El almacén recibe su carpeta por constructor, para probarlo en el PC. El máximo de pasadas, como en T5.
+- [x] **T12. Construir las pantallas**: `main/…/MainActivity.kt`, `composition/`, `screens/`, `app/src/main/res/values/strings.xml`, `test/…/screens/`, `androidTest/…/AppFlowTest.kt`. Cubre: CA-01 a CA-06. Pruebas: QA-01, QA-02, QA-03, QA-05, QA-06, QA-07, QA-08, QA-12, QA-15.
   - La lista de pantallas es propia y no se guarda. Girar el teléfono no bloquea.
   - Se bloquea cuando la Activity termina y también cuando empieza una nueva sin estado anterior: quitarla de recientes puede dejar vivo el proceso, con la bóveda en la memoria.
   - El botón de atrás en la primera pantalla y en la lista deja la aplicación en segundo plano. En Android 8 la cerraría, y CA-04 no lo cuenta como cerrar.
   - Pantallas sin capturas; campos que piden al teclado no aprender.
   - Los textos son los de 1.4. `AppFlowTest` los compara letra por letra, escritos en la prueba y no leídos de `strings.xml`.
-- [ ] **T22. Comprobar Android con dos comandos**: `app/build.gradle.kts` y, en la raíz, `scripts/android/verificar.ps1`, `recorrer.ps1` y `Emulator.ps1`. Cubre: CA-01, CA-04, CA-05, CA-09, RNF-10. Pruebas: QA-01, QA-05 (memoria), QA-06, QA-07, QA-12 y QA-19 en el emulador. Va antes de T13. Sigue las reglas de T21 y usa `scripts/CheckReport.ps1`.
+- [x] **T22. Comprobar Android con dos comandos**: `app/build.gradle.kts` y, en la raíz, `scripts/android/verificar.ps1`, `recorrer.ps1` y `Emulator.ps1`. Cubre: CA-01, CA-04, CA-05, CA-09, RNF-10. Pruebas: QA-01, QA-05 (memoria), QA-06, QA-07, QA-12 y QA-19 en el emulador. Va antes de T13. Sigue las reglas de T21 y usa `scripts/CheckReport.ps1`.
   - **Datos separados:** Debug lleva `applicationIdSuffix = ".debug"`, así que se instala junto a la real. Los scripts solo manejan esa y solo un emulador, con `adb -s emulator-…`: si el único dispositivo es un teléfono, se detienen.
   - **`verificar.ps1`:** ktlint, Android Lint, pruebas en el PC y los dos APK. Fija `JAVA_HOME` en el JDK 21 solo para ese proceso.
   - **`recorrer.ps1`:** enciende el emulador de Android 8 con un puerto fijo y sin guardar cambios (`-read-only -no-snapshot`), comprueba antes que haya memoria libre, instala, ejecuta `connectedDebugAndroidTest` y recorre los casos. Apaga solo lo que encendió.
   - **Casos:** QA-05, `am kill` con la aplicación en segundo plano; QA-06, pantalla de inicio, otra aplicación y apagar y encender la pantalla; QA-07, sin wifi ni datos (`svc`); QA-12, llenar el almacenamiento con un archivo propio y borrarlo; QA-19, `am force-stop` en 10 momentos del guardado y uno al ver la lista.
   - Lee la pantalla con `uiautomator dump`. Las capturas salen en negro, porque T12 las bloquea: si algo falla, guarda ese texto y `logcat`.
-- [ ] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: `scripts/android/` en verde, que incluye `connectedDebugAndroidTest` en el emulador con Android 8. No espera ninguna comprobación a mano.
+- [x] **T13. Comprobar Android completo**: `androidTest/…/access/KeyTimingMeasurement.kt`. Cubre: CA-08, RNF-15. Pruebas: `scripts/android/` en verde, que incluye `connectedDebugAndroidTest` en el emulador con Android 8. No espera ninguna comprobación a mano.
   - La medida es la misma de Windows: 10 comprobaciones con la frase A, 10 con la frase B y una con 512 pasadas. Se ejecuta una vez en el emulador para comprobar que funciona; ese tiempo no vale para QA-11, que se mide en el teléfono en T24.
   - Deja escrita en 4.2 la orden exacta para ejecutarla en el teléfono.
 
@@ -395,7 +395,7 @@ El resultado se anota en el cierre.
 | Caso | Por qué a mano | Pasos | Se espera |
 |------|----------------|-------|-----------|
 | QA-11, en el otro PC | El tiempo depende del equipo | 1. En Terminal: `$env:WLP_MANUAL_CHECKS = '1'`. 2. `dotnet test --project WhiteLightPassDesktop/Tests --filter-class "*.KeyTimingMeasurement" --output Detailed`. | Ninguna de las 20 baja de 0,5 s. La de 512 pasadas termina en 60 s o menos; si no, el máximo se corrige en este plan antes de cerrar la historia |
-| QA-11, en el teléfono | El tiempo depende del equipo | La orden exacta la escribe T13, junto con la medida. | Igual que en Windows |
+| QA-11, en el teléfono | El tiempo depende del equipo | 1. Conectar el teléfono por USB, sin otro teléfono ni emulador encendido, y dejar la pantalla encendida. 2. En Terminal, en la raíz del repositorio: `$env:JAVA_HOME = 'C:\apps\java\jdk-21.0.13.21'`. 3. `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile installDebug installDebugAndroidTest`. Instala la versión de desarrollo, que no toca la bóveda real. 4. `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell am instrument -w -e WLP_MANUAL_CHECKS 1 -e class com.estebancoloradogonzalez.whitelightpassmobile.access.KeyTimingMeasurement com.estebancoloradogonzalez.whitelightpassmobile.debug.test/androidx.test.runner.AndroidJUnitRunner`. Tarda alrededor de un minuto. | Termina en `OK (1 test)` y muestra los tiempos. Lo demás, igual que en Windows |
 
 #### Al terminar todas las historias
 
@@ -477,8 +477,8 @@ Comprobado el 2026-12-31. Nada de esto exige cambiar la configuración de todo e
 |-------|-----------|------------------------------------------|
 | JDK 21 para Gradle | `JAVA_HOME` apunta a JDK 1.7, que otros proyectos pueden necesitar. El 21 ya está en `C:\apps\java\jdk-21.0.13.21`. | No tocar la variable del equipo. En la ventana de PowerShell donde se trabaja: `$env:JAVA_HOME = 'C:\apps\java\jdk-21.0.13.21'`. Solo vale en esa ventana. T8 agrega `gradle/gradle-daemon-jvm.properties` con la versión 21, que fija el JDK que construye. En Android Studio, elegir el 21 en "Gradle JDK" de este proyecto. |
 | Node.js 24 | Está activo el 22.24.0, y `nvm` no tiene el 24. | `nvm install 24`, sin `nvm use`, que lo cambiaría para todo el equipo. En la ventana de trabajo: `$env:Path = "$((Get-Item "$env:APPDATA\nvm\v24.*" \| Select-Object -Last 1).FullName);$env:Path"`. |
-| Plataforma 37 de Android | Están la 34 y la 35. | Instalarla desde SDK Manager de Android Studio. Se suma a las demás. |
-| Emulador con Android 8 | Solo hay una imagen de Android 15. | Instalar la imagen API 26 x86_64 y crear un emulador con ella en Device Manager. |
+| Plataforma 37 de Android | Resuelto el 2027-01-01: están `android-37.0` y las build-tools 36.0.0. | Nada más que hacer. |
+| Emulador con Android 8 | Resuelto el 2027-01-01: está `WhiteLightPass_API_26`, con Android 8 y x86_64. | Arranca con `-no-window -no-snapshot -read-only -gpu swiftshader_indirect` y tarda entre 60 y 90 segundos. `recorrer.ps1` lo enciende y lo apaga solo. |
 
 ## Dudas abiertas
 
@@ -486,7 +486,7 @@ Sin dudas abiertas
 
 ## Cierre
 
-En curso: están construidas T1 a T7 y T21, el formato común y Windows. Faltan Android (T8 a T13 y T22), la web (T14 a T18 y T23) y el cierre común (T19, T20 y T24).
+En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21) y Android (T8 a T13 y T22). Faltan la web (T14 a T18 y T23) y el cierre común (T19, T20 y T24).
 
 **Desviaciones del plan, hasta T7:**
 
@@ -509,3 +509,26 @@ En curso: están construidas T1 a T7 y T21, el formato común y Windows. Faltan 
 | QA-11 | `KeyTimingMeasurement` | 33 pasadas; las 20 comprobaciones, entre 0,648 y 0,746 s; con 512 pasadas, 12,6 s |
 
 De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hace en T24, y las otras tres, al terminar todas las historias.
+
+**Desviaciones del plan, en Android (T8 a T13 y T22):**
+
+- **Compose:** se usa el BOM 2026.09.00 y no el 2026.12.00 del blueprint, que exige compilar contra Android 37.1. Lo eligió el usuario el 2027-01-01. El índice lo anota para corregir el blueprint.
+- **`lazysodium-android` no entra en las pruebas del PC:** tiene las mismas clases que `lazysodium-java`, y con las dos no se encuentra el libsodium del PC. La exclusión está en `app/build.gradle.kts`. Por eso `Libsodium`, en `vaultfile/`, recibe la librería por constructor.
+- **El contenido de la copia se lee con una pieza propia,** `StrictObjectSerializer`, sobre kotlinx-serialization: el código que genera la librería acepta un nombre repetido, y el formato no lo permite (1.1, fila 7).
+- **`WhiteLightPassApplication`** crea los componentes y vive en `composition/`. Las pruebas del emulador pueden reemplazarlos, para simular un proceso nuevo.
+- **`scripts/android/Gradle.ps1`** es un archivo más que los de T22. Lo usan los dos scripts: busca el JDK 21, ejecuta Gradle y cuenta las pruebas.
+- **Gradle guarda la configuración entre comandos** (`org.gradle.configuration-cache`), para que las tareas corran a la vez.
+- **El recorrido usa la frase B:** el emulador no puede escribir la tilde de la frase A. Esa la escribe `AppFlowTest`.
+- **QA-19 en el recorrido:** los 10 cortes se hacen con `kill -9` desde dentro del emulador, entre 0 y 80 ms después del primer archivo. `am force-stop` tarda más en arrancar que todo el guardado; se usa en el de la lista ya vista.
+- **QA-12 y QA-07 en el recorrido** usan el usuario `root` del emulador. El de adb llega a su cuota antes de llenar el almacenamiento, y en Android 8 no puede apagar el wifi.
+- **El recorrido se detiene también a mitad de camino** si C: baja de 5 GB: el archivo de memoria de Windows crece mientras corre. También se detiene si su puerto lo usa otro emulador.
+
+**Comprobado en Android el 2027-01-01, en este PC y en el emulador con Android 8:**
+
+| Comprobación | Comando | Resultado |
+|--------------|---------|-----------|
+| Todo lo anterior al recorrido | `pwsh scripts/android/verificar.ps1` | En verde: los dos APK, ktlint, Android Lint y 98 pruebas en el PC |
+| Pruebas en el emulador | Incluido en `recorrer.ps1` | 12 pasan, 0 fallan y 1 se salta: la medida de QA-11 |
+| Aplicación real | `pwsh scripts/android/recorrer.ps1` | En verde: QA-01, QA-05 (memoria), QA-06, QA-07 sin red, QA-12 con 0 KB libres y QA-19 |
+| QA-19 | Incluido en `recorrer.ps1` | 7 cortes sin bóveda, 3 con ella completa y ninguna alterada |
+| Medida de QA-11, solo para saber que funciona | La orden de 4.2, en el emulador | 18 pasadas; las 20 comprobaciones, entre 0,626 y 0,789 s; con 512 pasadas, 37,2 s. No vale para QA-11: falta el teléfono (T24). |

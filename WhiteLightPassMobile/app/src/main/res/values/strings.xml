@@ -1,3 +1,29 @@
 <resources>
-    <string name="app_name">WhiteLightPassMobile</string>
+    <string name="app_name">WhiteLightPass</string>
+
+    <string name="welcome_description">Guarda tus credenciales en una bóveda cifrada que solo tú puedes leer.</string>
+    <string name="welcome_create_vault">Crear bóveda</string>
+
+    <string name="passphrase">Frase maestra</string>
+    <string name="passphrase_show">Ver la frase maestra</string>
+    <string name="passphrase_hide">Ocultar la frase maestra</string>
+    <string name="repetition">Repetir la frase maestra</string>
+    <string name="repetition_show">Ver la repetición</string>
+    <string name="repetition_hide">Ocultar la repetición</string>
+    <string name="repetition_different">No coinciden</string>
+
+    <string name="create_title">Crear la bóveda</string>
+    <string name="create_action">Crear</string>
+    <string name="create_back">Volver</string>
+    <string name="create_working">Creando la bóveda…</string>
+    <string name="create_warnings_title">Antes de crear la bóveda</string>
+    <string name="warnings_accept">Aceptar</string>
+    <string name="warnings_cancel">Cancelar</string>
+
+    <string name="unlock_title">Abrir la bóveda</string>
+    <string name="unlock_action">Abrir</string>
+    <string name="unlock_working">Comprobando la frase maestra…</string>
+
+    <string name="credentials_title">Credenciales</string>
+    <string name="credentials_empty">Todavía no hay credenciales.</string>
 </resources>

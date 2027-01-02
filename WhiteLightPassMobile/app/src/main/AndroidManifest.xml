@@ -2,15 +2,31 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- RNF-08: no INTERNET permission until the synchronization is built. -->
+    <!-- REG-02: nothing of the application goes into a backup or to another phone. -->
     <application
-        android:allowBackup="true"
+        android:name=".composition.WhiteLightPassApplication"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WhiteLightPassMobile"
-        tools:targetApi="31" />
+        android:theme="@style/Theme.WhiteLightPass"
+        tools:targetApi="31">
+
+        <!-- singleTask: there is only one window of the application at a time (blueprint 6). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 
 </manifest>

@@ -1,7 +1,7 @@
 # Índice del proyecto: WhiteLightPass
 
 - **Fase:** Construir
-- **Sigue:** `implementar-historia` con US-001, desde T8
+- **Sigue:** `implementar-historia` con US-001, la web, desde T14
 
 ## Documentos
 
@@ -21,6 +21,20 @@
 - **En curso:** [US-001](domain/stories/US-001-crear-y-abrir-la-boveda/index.md), planeada
 - **Bug abierto:** ninguno
 
+## Pruebas pendientes
+
+Los pasos están en la sección 4.2 del plan de cada historia.
+
+| Historia | Caso | Dónde se prueba | Pasos |
+|----------|------|-----------------|-------|
+| US-001 | Todos los de `recorrer.ps1` | En Windows, en el otro PC | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+| US-001 | QA-07, sin conexión | En Windows | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+| US-001 | QA-12, sin espacio | En Windows, con una memoria USB vacía | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+| US-001 | QA-05, quitarla de recientes | En el teléfono | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+| US-001 | QA-06, pantalla apagada | En el teléfono | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+| US-001 | QA-07, sin conexión | En el teléfono | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+| US-001 | QA-01 y QA-07 | En la versión anterior de Edge y de Firefox | [plan](domain/stories/US-001-crear-y-abrir-la-boveda/plan.md) |
+
 ## Para más adelante
 
 | Nota | Para |
@@ -31,3 +45,4 @@
 | Antes de US-014: el blueprint (7.2) pide actualizar la aplicación si la copia tiene un formato más nuevo que ella, pero el contrato no tiene un error para ese caso. Falta agregarlo al diccionario (4.2) y a las interacciones que leen una copia. | definir-interfaces |
 | US-035: la versión 1 del formato admite hasta 512 pasadas de Argon2id (plan de US-001, sección 5). Falta decidir qué responde INT-09 si un equipo necesita más. | detallar-historia |
 | US-015: el permiso de Google en Android depende del identificador de la aplicación. Habrá que registrar también el de desarrollo, terminado en `.debug`. | detallar-historia |
+| El blueprint (3) fija el BOM de Compose 2026.12.00 y compilar contra Android 37.0, pero esa versión exige 37.1. El 2027-01-01 el usuario eligió usar 2026.09.00, que es la que está en el código. Falta corregir la tabla. | disenar-arquitectura |

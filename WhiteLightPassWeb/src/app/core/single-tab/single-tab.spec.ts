@@ -61,21 +61,21 @@ describe('SingleTab', () => {
     acquire();
 
     // When
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(4_000);
 
     // Then
     expect(answers).toEqual([false]);
   });
 
-  it('given a tab that is being reloaded, when it gives up the vault, then this is the only tab', async () => {
+  it('given a tab that is being closed, when a busy browser gives up its vault late, then this is the only tab', async () => {
     // Given
     locks.isOfOtherTab = true;
     acquire();
 
     // When
-    await vi.advanceTimersByTimeAsync(200);
+    await vi.advanceTimersByTimeAsync(2_000);
     locks.answer();
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(4_000);
 
     // Then
     expect(answers).toEqual([true]);

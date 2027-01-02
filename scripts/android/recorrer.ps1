@@ -3,15 +3,23 @@
 .SYNOPSIS
 Ejecuta las pruebas de Android en un emulador y recorre QA-01, 05, 06, 07, 12 y 19 de US-001 en la aplicación real.
 .DESCRIPTION
-Uso, desde la raíz del repositorio: pwsh scripts/android/recorrer.ps1
+Uso, desde la raíz del repositorio:
+  pwsh scripts/android/recorrer.ps1                                       todos los casos y las pruebas del emulador
+  pwsh scripts/android/recorrer.ps1 -Casos "US-001 QA-05,US-001 QA-07"    solo esos; si necesitan una bóveda, la crea antes
+  pwsh scripts/android/recorrer.ps1 -Rapido                               solo crear la bóveda y abrirla
+Con -DejarEncendido, solo o con los anteriores, no apaga el emulador al terminar y la siguiente ejecución lo usa. La
+primera que no lo lleve lo apaga. Queda anotado en scripts/registros/emulador.json.
 Enciende sin ventana el emulador WhiteLightPass_API_26 (Android 8) y lo apaga al final, sin guardar cambios.
 Nunca usa un teléfono ni otro emulador, aunque estén conectados. Solo maneja la versión de desarrollo.
 Se detiene si quedan menos de 5 GB libres en el disco de Windows o en el del emulador (ANDROID_AVD_HOME).
 Termina con código 0 solo si todo pasó. El registro queda en scripts/registros/android-recorrer/, con los
 textos de la pantalla y el logcat de cada caso que falle: la aplicación no permite capturas.
 #>
+[CmdletBinding()]
+param([string[]] $Casos, [switch] $Rapido, [switch] $DejarEncendido)
 
 . "$PSScriptRoot/../CheckReport.ps1"
+. "$PSScriptRoot/../CaseSelection.ps1"
 . "$PSScriptRoot/Gradle.ps1"
 . "$PSScriptRoot/Emulator.ps1"
 
@@ -24,13 +32,18 @@ $FillFolder = '/data/local/tmp/wlp-lleno'
 # Seconds between the first file of the save and the end of the process.
 $KillDelays = '0', '0.002', '0.004', '0.007', '0.01', '0.015', '0.02', '0.03', '0.05', '0.08'
 
+$CreationCase = 'US-001 QA-01'
 $CreatePlaces = $null
 
-function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps) {
+function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps, [switch] $NeedsVault) {
+    if (-not (Test-IsWanted $Name)) { return }
     $disk = Get-DiskObstacle
     if ($disk) { throw "Se detuvo antes de ${Name}: $disk" }
     Write-Log "`n##### $Name, a los $([int]$WalkClock.Elapsed.TotalSeconds) s"
-    try { Add-Check 'OK' "$Name $What" ((& $Steps) -join '; ') }
+    try {
+        if ($NeedsVault -and -not (Test-HasVault)) { New-Vault }
+        Add-Check 'OK' "$Name $What" ((& $Steps) -join '; ')
+    }
     catch {
         Write-Log ($_ | Out-String)
         Add-Check 'FALLA' "$Name $What" $_.Exception.Message
@@ -38,10 +51,24 @@ function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps) {
     }
 }
 
-# For the cases that need the vault that QA-01 creates.
+function Test-HasVault { return [bool](Invoke-Shell "run-as $Package ls no_backup/vault.wlp 2>/dev/null") }
+
+# For the cases that need the vault that the first one creates. If that one was not chosen, it is created here.
 function Test-CaseWithVault([string] $Name, [string] $What, [scriptblock] $Steps) {
-    if (Invoke-Shell "run-as $Package ls no_backup/vault.wlp 2>/dev/null") { Test-Case $Name $What $Steps }
-    else { Add-Check 'SIN PROBAR' "$Name $What" 'QA-01 no creó la bóveda' }
+    if ((Test-IsWanted $CreationCase) -and (Test-IsWanted $Name) -and -not (Test-HasVault)) {
+        Add-Check 'SIN PROBAR' "$Name $What" "$CreationCase no creó la bóveda"
+        return
+    }
+    Test-Case $Name $What $Steps -NeedsVault
+}
+
+# What the previous run may have left in an emulator that stayed on.
+function Restore-Emulator {
+    # The tests of Gradle do not install over it. If it is not there, nothing happens.
+    $null = Invoke-Adb @('uninstall', $Package)
+    $null = Invoke-Shell "su 0 svc wifi enable; su 0 svc data enable; su 0 rm -rf $FillFolder"
+    $null = Invoke-Shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard'
+    Wait-Until 'la pantalla se enciende' { (Invoke-Shell 'dumpsys power | grep mWakefulness=') -match 'Awake' }
 }
 
 function Start-App([string[]] $ExpectedTexts) {
@@ -107,7 +134,7 @@ function Set-StorageFull {
 }
 
 function Invoke-Walk {
-    Test-Case 'QA-01' 'Crear la bóveda' {
+    Test-Case 'US-001 QA-01' 'Crear la bóveda' {
         Reset-App
         Assert-Visible (Start-App 'Crear bóveda') 'WhiteLightPass', 'Guarda tus credenciales en una bóveda cifrada que solo tú puedes leer.'
         $warnings = Open-Warnings
@@ -119,7 +146,7 @@ function Invoke-Walk {
         Assert-That "la copia mide 1 MiB: $size" ($size -eq '1048576')
     }
 
-    Test-CaseWithVault 'QA-06' 'No bloquear al pasar a otra aplicación' {
+    Test-CaseWithVault 'US-001 QA-06' 'No bloquear al pasar a otra aplicación' {
         $process = Get-AppProcess
         $null = Start-App $EmptyList
         $null = Invoke-Shell 'input keyevent KEYCODE_HOME'
@@ -137,7 +164,7 @@ function Invoke-Walk {
         'inicio, ajustes y pantalla apagada'
     }
 
-    Test-CaseWithVault 'QA-05' 'Encontrarla cerrada si Android la cierra por falta de memoria' {
+    Test-CaseWithVault 'US-001 QA-05' 'Encontrarla cerrada si Android la cierra por falta de memoria' {
         $null = Start-App $EmptyList
         $null = Invoke-Shell 'input keyevent KEYCODE_HOME'
         # Android only ends it once it is really in the background.
@@ -153,7 +180,7 @@ function Invoke-Walk {
         Assert-Locked (Start-App 'Abrir la bóveda')
     }
 
-    Test-CaseWithVault 'QA-07' 'Abrir sin conexión' {
+    Test-CaseWithVault 'US-001 QA-07' 'Abrir sin conexión' {
         try {
             # As root of the emulator: in Android 8, "svc wifi" fails for the user of adb.
             $null = Invoke-Shell 'su 0 svc wifi disable; su 0 svc data disable'
@@ -165,7 +192,7 @@ function Invoke-Walk {
         'con tres pulsaciones seguidas'
     }
 
-    Test-Case 'QA-12' 'Avisar si la bóveda no se pudo guardar' {
+    Test-Case 'US-001 QA-12' 'Avisar si la bóveda no se pudo guardar' {
         Reset-App
         $disk = Get-FreeDiskGigabytes $EmulatorDrive
         try {
@@ -184,7 +211,7 @@ function Invoke-Walk {
         "quedaban $before KB; $EmulatorDrive bajó {0:0.0} GB" -f [Math]::Max(0, $disk - (Get-FreeDiskGigabytes $EmulatorDrive))
     }
 
-    Test-Case 'QA-19' 'Sobrevivir a un cierre de golpe al crear' {
+    Test-Case 'US-001 QA-19' 'Sobrevivir a un cierre de golpe al crear' {
         $without = 0
         foreach ($delay in $KillDelays) {
             Reset-App
@@ -227,28 +254,49 @@ function Install-App {
     Assert-That "se instala: $($install.Errors)" ($install.Text -match 'Success')
 }
 
+Set-CaseSelection $PSBoundParameters
 Start-Report 'android-recorrer'
-$obstacle = Get-EmulatorObstacle
-if ($obstacle) { Add-Check 'SIN PROBAR' 'Emulador' $obstacle }
-elseif (Use-Jdk21) {
-    $emulator = Start-Emulator
-    try {
+if (-not (Confirm-CaseSelection (Get-CaseNames { Invoke-Walk }))) { exit (Complete-Report $WalkClock.Elapsed.TotalSeconds) }
+
+$emulator = Find-KeptEmulator
+$isKept = $null -ne $emulator
+# Only one that is known to work can stay on.
+$isOn = $isKept
+try {
+    $obstacle = Get-EmulatorObstacle -IsOn:$isKept
+    if ($obstacle) { Add-Check 'SIN PROBAR' 'Emulador' $obstacle }
+    elseif (Use-Jdk21) {
+        if (-not $isKept) { $emulator = Start-Emulator }
         # The emulator turns on while Gradle builds.
-        $build = Wait-Tool (Start-Gradle 'build' @('assembleDebug', 'assembleDebugAndroidTest') 420)
+        $apks = @('assembleDebug') + @(if ($IsWholeWalk) { 'assembleDebugAndroidTest' })
+        $build = Wait-Tool (Start-Gradle 'build' $apks 420)
         Add-ToolCheck 'Compilar' $build '^e: |What went wrong'
         if ($build.Passed) {
+            $isOn = $false
             Wait-Emulator $emulator
-            Add-Check 'OK' 'Emulador' "$AvdName, encendido a los $([int]$WalkClock.Elapsed.TotalSeconds) s"
-            Test-InEmulator
+            if ($isKept) { Restore-Emulator }
+            $isOn = $true
+            $since = $isKept ? 'ya estaba encendido' : "encendido a los $([int]$WalkClock.Elapsed.TotalSeconds) s"
+            Add-Check 'OK' 'Emulador' "$AvdName, proceso $($emulator.Id), $since"
+            if ($IsWholeWalk) { Test-InEmulator }
             Install-App
+            Reset-App
             Invoke-Walk
         }
     }
-    catch {
-        Write-Log ($_ | Out-String)
-        Add-Check 'FALLA' 'Recorrido' $_.Exception.Message
+}
+catch {
+    Write-Log ($_ | Out-String)
+    Add-Check 'FALLA' 'Recorrido' $_.Exception.Message
+}
+finally {
+    if ($emulator) {
+        if ($DejarEncendido -and $isOn -and -not $emulator.HasExited) {
+            Save-KeptEmulator $emulator
+            Write-Host 'El emulador queda encendido. Lo apaga la siguiente ejecución sin -DejarEncendido.'
+        }
+        else { Stop-Emulator $emulator }
     }
-    finally { Stop-Emulator $emulator }
 }
 
 exit (Complete-Report $WalkClock.Elapsed.TotalSeconds)

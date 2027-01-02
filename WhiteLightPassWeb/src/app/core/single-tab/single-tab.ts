@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 
 const LOCK = 'WhiteLightPass';
-// Enough for a tab that is being closed or reloaded to give it up.
-const PATIENCE_MILLISECONDS = 500;
+// Enough for a tab that is being closed or reloaded to give it up. Edge, when busy, was seen to take almost a second.
+const PATIENCE_MILLISECONDS = 3_000;
 
 /** Lets only one tab of the browser use the vault (CA-10). */
 @Injectable({ providedIn: 'root' })

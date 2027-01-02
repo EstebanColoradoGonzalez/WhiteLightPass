@@ -15,6 +15,7 @@ public static class NativeWindow
 
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr context, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr window, uint message, IntPtr kind, IntPtr extra);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -91,9 +92,9 @@ function Start-App([string] $FirstText) {
     Wait-Text $FirstText
 }
 
-# Closes the window as the user does, and checks that the process ends.
-function Close-App {
-    Save-NetworkUse
+# Closes the window as the user does, and checks that the process ends. The moment tells apart what the run was for.
+function Close-App([string] $Moment = 'apertura') {
+    Save-NetworkUse $Moment
     $null = $App.CloseMainWindow()
     Assert-That 'al cerrar la ventana, el proceso termina en 5 s' $App.WaitForExit(5000)
     Assert-That 'el proceso termina sin error' ($App.ExitCode -eq 0)
@@ -183,14 +184,14 @@ function Assert-Tooltip([string] $Name) {
 
 # Windows loads these libraries when a program uses the network, and they stay until it ends.
 # So a connection is noticed even if nobody was looking at the moment it was open.
-function Save-NetworkUse {
+function Save-NetworkUse([string] $Moment) {
     $App.Refresh()
     $names = @($App.Modules.ModuleName)
     Assert-That 'se pudo leer qué bibliotecas usa el proceso' ($names.Count -gt 20)
     $network = @($names | Where-Object { $_ -in 'ws2_32.dll', 'mswsock.dll', 'winhttp.dll', 'wininet.dll', 'webio.dll', 'msquic.dll' })
     $connections = @(Get-NetTCPConnection -OwningProcess $App.Id -ErrorAction Ignore) +
         @(Get-NetUDPEndpoint -OwningProcess $App.Id -ErrorAction Ignore)
-    $NetworkUse.Add([pscustomobject]@{ Libraries = $network; Connections = $connections.Count })
+    $NetworkUse.Add([pscustomobject]@{ Moment = $Moment; Libraries = $network; Connections = $connections.Count })
 }
 
 function Save-Screenshot([string] $Name) {

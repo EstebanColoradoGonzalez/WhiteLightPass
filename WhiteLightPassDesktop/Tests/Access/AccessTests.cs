@@ -1,5 +1,6 @@
 namespace WhiteLightPassDesktop.Tests.Access;
 
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -330,6 +331,24 @@ public class AccessTests
         Assert.Equal(AccessState.TamperedCopy, access.State);
         Assert.Equal(AccessState.TamperedCopy, _storage.DeviceData?.AccessState);
         Assert.Equal(altered, _storage.VaultCopy);
+    }
+
+    // US-001 QA-15
+    [Fact]
+    public async Task Given_a_tampered_copy_When_it_is_shown_Then_it_is_already_saved()
+    {
+        // Given
+        _storage.VaultCopy = [1, 2, 3];
+        using Access access = NewAccess();
+        List<AccessState> states = [];
+        _storage.DeviceDataWriting = () => states.Add(access.State);
+
+        // When
+        await access.UnlockAsync(TestVault.PassphraseA);
+
+        // Then
+        Assert.Equal([AccessState.Locked], states);
+        Assert.Equal(AccessState.TamperedCopy, access.State);
     }
 
     [Fact]

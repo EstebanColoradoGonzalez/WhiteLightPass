@@ -9,6 +9,16 @@
         Margin="24"
         VerticalAlignment="Center"
         Spacing="16">
+        <!-- Only decorates: a border does not exist for the screen readers. -->
+        <Border
+            Width="96"
+            Height="96"
+            HorizontalAlignment="Left"
+            CornerRadius="16">
+            <Border.Background>
+                <ImageBrush ImageSource="ms-appx:///Assets/Logo.png" />
+            </Border.Background>
+        </Border>
         <TextBlock
             AutomationProperties.HeadingLevel="Level1"
             Style="{StaticResource TitleTextBlockStyle}"

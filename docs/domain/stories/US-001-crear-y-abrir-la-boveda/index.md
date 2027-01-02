@@ -7,7 +7,7 @@ actualizado: 2027-01-02
 detallada: 2026-12-31
 planeada: 2027-01-02
 terminada:
-pasos-completados: []
+pasos-completados: [step-01-preparar]
 ---
 
 # US-001: Crear la bóveda y abrirla con la frase maestra

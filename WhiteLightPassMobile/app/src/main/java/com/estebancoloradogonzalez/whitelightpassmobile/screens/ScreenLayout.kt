@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ScreenLayout(
     title: String,
+    aboveTitle: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(Modifier.fillMaxSize()) {
@@ -32,6 +33,7 @@ fun ScreenLayout(
                     .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            aboveTitle()
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
             content()
         }

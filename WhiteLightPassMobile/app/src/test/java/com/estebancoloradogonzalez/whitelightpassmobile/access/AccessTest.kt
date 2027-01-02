@@ -363,6 +363,24 @@ class AccessTest {
             assertArrayEquals(altered, storage.vaultCopy)
         }
 
+    // US-001 QA-15
+    @Test
+    fun `given a tampered copy, when it is shown, then it is already saved`() =
+        runTest {
+            // Given
+            storage.vaultCopy = byteArrayOf(1, 2, 3)
+            val access = newAccess()
+            val states = mutableListOf<AccessState>()
+            storage.onDeviceDataWriting = { states += access.state.value }
+
+            // When
+            access.unlock(TestVault.PASSPHRASE_A)
+
+            // Then
+            assertEquals(listOf(AccessState.LOCKED), states)
+            assertEquals(AccessState.TAMPERED_COPY, access.state.value)
+        }
+
     @Test
     fun `given a tampered copy, when the state cannot be saved, then the error is the same`() =
         runTest {

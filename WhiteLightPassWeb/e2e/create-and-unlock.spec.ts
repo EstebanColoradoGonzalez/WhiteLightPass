@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { BROWSER_RISK, NO_RECOVERY, PASSPHRASE_A, PASSPHRASE_B, VaultPage } from './vault-page';
+import { BROWSER_RISK, NO_RECOVERY, PASSPHRASE_A, VaultPage } from './vault-page';
 
 test.describe('create and unlock', () => {
   // US-001 QA-01
-  test('QA-01 given a new browser, when creating the vault, then the empty list is shown', async ({
+  test('US-001 QA-01 given a new browser, when creating the vault, then the empty list is shown', async ({
     page,
+    request,
   }) => {
     // Given
     const vault = new VaultPage(page);
@@ -18,6 +19,10 @@ test.describe('create and unlock', () => {
         exact: true,
       }),
     ).toBeVisible();
+    await expect(page.locator('img')).toHaveJSProperty('naturalWidth', 256);
+    const icon = await request.get('/favicon.ico');
+    // The server answers with the page for a file that does not exist.
+    expect((await icon.body()).subarray(0, 4)).toEqual(Buffer.from([0, 0, 1, 0]));
 
     // When
     await vault.welcome.click();
@@ -43,31 +48,8 @@ test.describe('create and unlock', () => {
     await expect(page.getByRole('heading', { name: 'Credenciales', exact: true })).toBeVisible();
   });
 
-  // US-001 QA-02
-  test('QA-02 given the warnings, when cancelling and coming back, then there is no vault', async ({
-    page,
-  }) => {
-    // Given
-    const vault = new VaultPage(page);
-    await vault.open();
-    await vault.askToCreate(PASSPHRASE_A);
-
-    // When
-    await vault.button('Cancelar').click();
-    await expect(vault.dialog).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Crear la bóveda', exact: true })).toBeVisible();
-    await vault.button('Crear').click();
-    await expect(vault.dialog).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(vault.dialog).toBeHidden();
-    await vault.open();
-
-    // Then
-    await expect(vault.welcome).toBeVisible();
-  });
-
   // US-001 QA-05
-  test('QA-05 given an open vault, when closing or reloading the page, then it is locked', async ({
+  test('US-001 QA-05 given an open vault, when closing or reloading the page, then it is locked', async ({
     page,
     context,
   }) => {
@@ -109,7 +91,7 @@ test.describe('create and unlock', () => {
   });
 
   // US-001 QA-06
-  test('QA-06 given an open vault, when using another tab, then it stays open', async ({
+  test('US-001 QA-06 given an open vault, when using another tab, then it stays open', async ({
     page,
     context,
   }) => {
@@ -130,7 +112,7 @@ test.describe('create and unlock', () => {
   });
 
   // US-001 QA-07
-  test('QA-07 given no connection, when unlocking, then it says that it works and opens', async ({
+  test('US-001 QA-07 given no connection, when unlocking, then it says that it works and opens', async ({
     page,
     context,
   }) => {
@@ -163,68 +145,8 @@ test.describe('create and unlock', () => {
     expect(new Set(seen)).toEqual(new Set(['Comprobando la frase maestra… true']));
   });
 
-  // US-001 QA-08
-  test('QA-08 given another passphrase, when unlocking, then it says so and can be retried', async ({
-    page,
-  }) => {
-    // Given
-    const vault = new VaultPage(page);
-    await vault.open();
-    await vault.create();
-    await page.reload();
-
-    // When
-    await vault.unlock(PASSPHRASE_B);
-
-    // Then
-    await expect(
-      page.getByText('La frase maestra no es correcta. Vuelve a intentarlo.', { exact: true }),
-    ).toBeVisible();
-    await expect(vault.passphrase).toHaveValue('');
-    await expect(vault.passphrase).toBeFocused();
-    await vault.unlock(PASSPHRASE_A);
-    await expect(vault.emptyList).toBeVisible();
-  });
-
-  // US-001 QA-10
-  test('QA-10 given the browser, when creating and unlocking, then it warns the five times', async ({
-    page,
-  }) => {
-    // Given
-    const vault = new VaultPage(page);
-    const risk = vault.dialog.getByText(BROWSER_RISK, { exact: true });
-    await vault.open();
-
-    // When, Then: create, cancel, repeat and accept.
-    await vault.askToCreate(PASSPHRASE_A);
-    await expect(risk).toBeVisible();
-    await vault.button('Cancelar').click();
-    await vault.button('Crear').click();
-    await expect(risk).toBeVisible();
-    await vault.button('Aceptar').click();
-    await expect(vault.emptyList).toBeVisible();
-
-    // When, Then: unlock and cancel.
-    await page.reload();
-    await vault.askToUnlock(PASSPHRASE_A);
-    await expect(risk).toBeVisible();
-    await vault.button('Cancelar').click();
-    await vault.expectLocked();
-
-    // When, Then: unlock and accept.
-    await vault.askToUnlock(PASSPHRASE_A);
-    await expect(risk).toBeVisible();
-    await vault.button('Aceptar').click();
-    await expect(vault.emptyList).toBeVisible();
-
-    // When, Then: once more.
-    await page.reload();
-    await vault.askToUnlock(PASSPHRASE_A);
-    await expect(risk).toBeVisible();
-  });
-
   // US-001 QA-18
-  test('QA-18 given the page, when creating and unlocking, then it only asks for its own files', async ({
+  test('US-001 QA-18 given the page, when creating and unlocking, then it only asks for its own files', async ({
     page,
     context,
     baseURL,

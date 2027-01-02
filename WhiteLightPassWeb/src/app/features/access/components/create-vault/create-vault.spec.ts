@@ -99,6 +99,24 @@ describe('CreateVault', () => {
     expect(dialogTexts()).toEqual(WARNINGS);
   });
 
+  // US-001 QA-02
+  it('given the warnings, when pressing Escape and starting again, then there is no vault', async () => {
+    // Given
+    await writeBoth(PASSPHRASE_A, PASSPHRASE_A);
+    await create();
+
+    // When
+    screen.root.querySelector('dialog')?.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await eventually(dialogTexts).toEqual([]);
+    const stateAfterEscape = access.state();
+    access = await startAccess(storage);
+
+    // Then
+    expect(stateAfterEscape).toBe('NO_VAULT');
+    expect(access.state()).toBe('NO_VAULT');
+    expect(storage.vaultCopy).toBeNull();
+  });
+
   // US-001 QA-03
   it.each([
     ['', '', PASSPHRASE, 'Falta la frase maestra'],

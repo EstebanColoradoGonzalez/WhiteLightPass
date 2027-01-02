@@ -210,11 +210,11 @@ public sealed class Access : IDisposable
 
     private void MarkAsTampered()
     {
-        State = AccessState.TamperedCopy;
-
+        // Saved before it is shown, so a sudden end in between does not ask for the passphrase again.
         // If it cannot be saved, the next attempt after a restart finds it out again.
         _ = _storage.WriteDeviceData(
             (_storage.ReadDeviceData() ?? DeviceData.Initial) with { AccessState = AccessState.TamperedCopy });
+        State = AccessState.TamperedCopy;
     }
 
     private Result<AccessState> Lock()

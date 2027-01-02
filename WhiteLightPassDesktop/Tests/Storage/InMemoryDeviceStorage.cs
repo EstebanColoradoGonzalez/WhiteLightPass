@@ -1,5 +1,6 @@
 namespace WhiteLightPassDesktop.Tests.Storage;
 
+using System;
 using WhiteLightPassDesktop.Core;
 using WhiteLightPassDesktop.Core.Storage;
 
@@ -15,6 +16,9 @@ internal sealed class InMemoryDeviceStorage : IDeviceStorage
     public bool FailsToSaveDeviceData { get; set; }
 
     public bool FailsToRead { get; set; }
+
+    /// <summary>Told just before the device data are written, also if that fails.</summary>
+    public Action? DeviceDataWriting { get; set; }
 
     public int CopyWriteCount { get; private set; }
 
@@ -39,6 +43,7 @@ internal sealed class InMemoryDeviceStorage : IDeviceStorage
 
     public Result WriteDeviceData(DeviceData data)
     {
+        DeviceDataWriting?.Invoke();
         if (FailsToSaveDeviceData)
         {
             return NotSaved();

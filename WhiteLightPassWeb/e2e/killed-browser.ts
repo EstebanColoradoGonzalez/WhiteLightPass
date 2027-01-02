@@ -120,7 +120,7 @@ const test = base.extend<{ browserOnDisk: RealBrowser }>({
 });
 
 // US-001 QA-06
-test('QA-06 given an open vault, when another application goes to the front, then it stays open', async ({
+test('US-001 QA-06 given an open vault, when another application goes to the front, then it stays open', async ({
   browserOnDisk,
   browserName,
   baseURL,
@@ -153,7 +153,7 @@ test('QA-06 given an open vault, when another application goes to the front, the
 });
 
 // US-001 QA-16
-test('QA-16 given a used vault, when searching the files of the browser, then no passphrase is there', async ({
+test('US-001 QA-16 given a used vault, when searching the files of the browser, then no passphrase is there', async ({
   browserOnDisk,
 }) => {
   // Given
@@ -181,7 +181,7 @@ test('QA-16 given a used vault, when searching the files of the browser, then no
 
 for (const delay of KILL_DELAYS_MILLISECONDS) {
   // US-001 QA-19
-  test(`QA-19 given a save, when killing the browser after ${delay} ms, then there is a whole vault or none`, async ({
+  test(`US-001 QA-19 given a save, when killing the browser after ${delay} ms, then there is a whole vault or none`, async ({
     browserOnDisk,
   }) => {
     // Given
@@ -220,7 +220,7 @@ for (const delay of KILL_DELAYS_MILLISECONDS) {
 }
 
 // US-001 QA-19
-test('QA-19 given a created vault, when killing the browser, then the vault is there', async ({
+test('US-001 QA-19 given a created vault, when killing the browser, then the vault is there', async ({
   browserOnDisk,
 }) => {
   // Given

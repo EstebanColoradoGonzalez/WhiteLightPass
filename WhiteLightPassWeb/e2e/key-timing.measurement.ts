@@ -15,7 +15,7 @@ const KEY_PASSES_POSITION = 71;
 const HASH_SIZE = 32;
 
 // US-001 QA-11
-test('QA-11 given a vault of this browser, when checking passphrases, then each takes long enough', async ({
+test('US-001 QA-11 given a vault of this browser, when checking passphrases, then each takes long enough', async ({
   page,
 }) => {
   test.setTimeout(240_000);

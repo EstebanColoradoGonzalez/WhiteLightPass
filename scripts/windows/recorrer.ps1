@@ -3,14 +3,20 @@
 .SYNOPSIS
 Maneja la ventana real de Windows y comprueba QA-01, 05, 06, 07, 13, 15, 16 y 18 de US-001.
 .DESCRIPTION
-Uso, desde la raíz del repositorio: pwsh scripts/windows/recorrer.ps1
+Uso, desde la raíz del repositorio:
+  pwsh scripts/windows/recorrer.ps1                                       todos los casos
+  pwsh scripts/windows/recorrer.ps1 -Casos "US-001 QA-05,US-001 QA-07"    solo esos; si necesitan una bóveda, la crea antes
+  pwsh scripts/windows/recorrer.ps1 -Rapido                               solo crear la bóveda y abrirla
 No uses el teclado ni el ratón mientras corre: la ventana pasa al frente y el puntero se mueve un momento.
 Solo usa la versión Debug, con una carpeta de datos nueva que borra al final. Nunca usa la bóveda real.
 Termina con código 0 solo si todo pasó. El registro queda en scripts/registros/windows-recorrer/,
 con una captura por cada caso que falle.
 #>
+[CmdletBinding()]
+param([string[]] $Casos, [switch] $Rapido)
 
 . "$PSScriptRoot/../CheckReport.ps1"
+. "$PSScriptRoot/../CaseSelection.ps1"
 . "$PSScriptRoot/AppWindow.ps1"
 
 $SuffixVariable = 'WLP_DEBUG_SUFFIX'
@@ -25,11 +31,15 @@ $DataFolder = Join-Path $env:LOCALAPPDATA "WhiteLightPass Debug $suffix"
 $VaultCopy = Join-Path $DataFolder 'vault.wlp'
 $TempFolder = Join-Path ([IO.Path]::GetTempPath()) "wlp-$suffix"
 $AppEnvironment = @{ $SuffixVariable = $suffix; TEMP = $TempFolder; TMP = $TempFolder }
+$CreationCase = 'US-001 QA-01'
+$CreationMoment = 'creación'
 $NetworkUse = [Collections.Generic.List[object]]::new()
 
-function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps) {
+function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps, [switch] $NeedsVault) {
+    if (-not (Test-IsWanted $Name)) { return }
     Write-Log "`n##### $Name"
     try {
+        if ($NeedsVault -and -not (Test-Path $VaultCopy)) { New-Vault }
         $detail = & $Steps
         Add-Check 'OK' "$Name $What" ($detail -join '; ')
     }
@@ -50,10 +60,24 @@ function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps) {
     }
 }
 
-# Every case but the first needs the vault that the first one creates.
+# Every case but the first needs the vault that the first one creates. If that one was not chosen, it is created here.
 function Test-CaseWithVault([string] $Name, [string] $What, [scriptblock] $Steps) {
-    if (Test-Path $VaultCopy) { Test-Case $Name $What $Steps }
-    else { Add-Check 'SIN PROBAR' "$Name $What" 'QA-01 no creó la bóveda' }
+    if ((Test-IsWanted $CreationCase) -and (Test-IsWanted $Name) -and -not (Test-Path $VaultCopy)) {
+        Add-Check 'SIN PROBAR' "$Name $What" "$CreationCase no creó la bóveda"
+        return
+    }
+    Test-Case $Name $What $Steps -NeedsVault
+}
+
+function New-Vault {
+    Start-App 'WhiteLightPass'
+    Invoke-Button 'Crear bóveda'
+    Set-Field 'Frase maestra' $PhraseA
+    Set-Field 'Repetir la frase maestra' $PhraseA
+    Invoke-Button 'Crear'
+    Invoke-Button 'Aceptar'
+    Wait-Text $EmptyList 30
+    Close-App $CreationMoment
 }
 
 function Open-Vault {
@@ -103,9 +127,11 @@ function Get-DebugProgram {
 }
 
 function Invoke-Walk {
-    Test-Case 'QA-01' 'Crear la bóveda' {
+    Test-Case 'US-001 QA-01' 'Crear la bóveda' {
         Start-App 'WhiteLightPass'
         Assert-That 'la ventana se titula WhiteLightPass' ($App.MainWindowTitle -ceq 'WhiteLightPass')
+        # WM_GETICON, for the small one of the window and the big one of the taskbar.
+        foreach ($kind in 0, 1) { Assert-That "la ventana tiene su icono $kind" ([NativeWindow]::SendMessageW($App.MainWindowHandle, 0x7F, $kind, 0) -ne 0) }
         Assert-Visible 'Guarda tus credenciales en una bóveda cifrada que solo tú puedes leer.', 'Crear bóveda'
         Invoke-Button 'Crear bóveda'
         Wait-Text 'Crear la bóveda'
@@ -123,10 +149,10 @@ function Invoke-Walk {
         Wait-Text $EmptyList 30
         Assert-Visible 'Credenciales'
         Assert-That 'la bóveda quedó en la carpeta del recorrido' (Test-Path $VaultCopy)
-        Close-App
+        Close-App $CreationMoment
     }
 
-    Test-CaseWithVault 'QA-05' 'Encontrar la bóveda cerrada al volver' {
+    Test-CaseWithVault 'US-001 QA-05' 'Encontrar la bóveda cerrada al volver' {
         Open-Vault
         Close-App
         Start-App 'Abrir la bóveda'
@@ -134,7 +160,7 @@ function Invoke-Walk {
         Close-App
     }
 
-    Test-CaseWithVault 'QA-06' 'No bloquear al pasar a otra ventana' {
+    Test-CaseWithVault 'US-001 QA-06' 'No bloquear al pasar a otra ventana' {
         Open-Vault
         $window = $App.MainWindowHandle
         $null = [NativeWindow]::ShowWindow($window, 6)
@@ -158,7 +184,7 @@ function Invoke-Walk {
         Close-App
     }
 
-    Test-CaseWithVault 'QA-07' 'Abrir sin conexión' {
+    Test-CaseWithVault 'US-001 QA-07' 'Abrir sin conexión' {
         Start-App 'Abrir la bóveda'
         Set-Field 'Frase maestra' $PhraseA
         $button = Find-Element $ControlType::Button 'Abrir'
@@ -177,7 +203,7 @@ function Invoke-Walk {
         if ($isOnline) { 'abre sin usar la red; el equipo tenía internet' } else { 'el equipo no tenía internet' }
     }
 
-    Test-CaseWithVault 'QA-13' 'Usar una sola ventana' {
+    Test-CaseWithVault 'US-001 QA-13' 'Usar una sola ventana' {
         Start-App 'Abrir la bóveda'
         $window = $App.MainWindowHandle
         $null = [NativeWindow]::ShowWindow($window, 6)
@@ -189,7 +215,7 @@ function Invoke-Walk {
         Close-App
     }
 
-    Test-CaseWithVault 'QA-16' 'No dejar nada legible' {
+    Test-CaseWithVault 'US-001 QA-16' 'No dejar nada legible' {
         Start-App 'Abrir la bóveda'
         Set-Field 'Frase maestra' $PhraseB
         Invoke-Button 'Abrir'
@@ -206,27 +232,38 @@ function Invoke-Walk {
         "$(@(Get-ChildItem $folders -Recurse -File -Force).Count) archivos revisados, con los temporales"
     }
 
-    # It damages the copy, so it goes after the cases that open it.
-    Test-CaseWithVault 'QA-15' 'No abrir ni tocar una copia alterada' {
-        $copy = [IO.File]::ReadAllBytes($VaultCopy)
+    Test-CaseWithVault 'US-001 QA-15' 'No abrir ni tocar una copia alterada' {
+        $deviceData = Join-Path $DataFolder 'device.json'
+        $savedCopy = [IO.File]::ReadAllBytes($VaultCopy)
+        $savedData = [IO.File]::ReadAllBytes($deviceData)
+        $copy = $savedCopy.Clone()
         $middle = [int]($copy.Length / 2)
         $copy[$middle] = $copy[$middle] -bxor 1
-        [IO.File]::WriteAllBytes($VaultCopy, $copy)
-        $before = (Get-FileHash $VaultCopy).Hash
-        Start-App 'Abrir la bóveda'
-        Set-Field 'Frase maestra' $PhraseA
-        Invoke-Button 'Abrir'
-        Wait-Text $Tampered
-        Assert-Hidden 'Frase maestra', 'Abrir', 'Crear bóveda', 'Credenciales'
-        Close-App
-        Start-App $Tampered
-        Assert-Hidden 'Frase maestra', 'Abrir', 'Crear bóveda', 'Credenciales'
-        Close-App
-        Assert-That 'la copia queda igual byte por byte' ((Get-FileHash $VaultCopy).Hash -eq $before)
+        try {
+            [IO.File]::WriteAllBytes($VaultCopy, $copy)
+            $before = (Get-FileHash $VaultCopy).Hash
+            Start-App 'Abrir la bóveda'
+            Set-Field 'Frase maestra' $PhraseA
+            Invoke-Button 'Abrir'
+            Wait-Text $Tampered
+            Assert-Hidden 'Frase maestra', 'Abrir', 'Crear bóveda', 'Credenciales'
+            Close-App
+            Start-App $Tampered
+            Assert-Hidden 'Frase maestra', 'Abrir', 'Crear bóveda', 'Credenciales'
+            Close-App
+            Assert-That 'la copia queda igual byte por byte' ((Get-FileHash $VaultCopy).Hash -eq $before)
+        }
+        finally {
+            # The cases that follow open the vault.
+            [IO.File]::WriteAllBytes($VaultCopy, $savedCopy)
+            [IO.File]::WriteAllBytes($deviceData, $savedData)
+        }
     }
 
-    Test-Case 'QA-18' 'No comunicarse con nadie' {
-        Assert-That 'se observaron la creación, el cierre y la apertura' ($NetworkUse.Count -ge 8)
+    Test-CaseWithVault 'US-001 QA-18' 'No comunicarse con nadie' {
+        Open-Vault
+        Close-App
+        Assert-That 'se observaron la creación y la apertura' ($CreationMoment -in $NetworkUse.Moment)
         $used = @($NetworkUse | Where-Object { $_.Libraries -or $_.Connections })
         Assert-That "sin red: $(@($used | ForEach-Object { $_.Libraries } | Select-Object -Unique) -join ', ')" ($used.Count -eq 0)
         # Shows that the sign is real: this same script loads the library as soon as it opens a socket.
@@ -238,7 +275,9 @@ function Invoke-Walk {
     }
 }
 
+Set-CaseSelection $PSBoundParameters
 Start-Report 'windows-recorrer'
+if (-not (Confirm-CaseSelection (Get-CaseNames { Invoke-Walk }))) { exit (Complete-Report $watch.Elapsed.TotalSeconds) }
 # A normal walk takes about a minute. The limit also covers the build, which has its own.
 [WalkLimit]::Start(300)
 $real = Get-FolderState 'WhiteLightPass'

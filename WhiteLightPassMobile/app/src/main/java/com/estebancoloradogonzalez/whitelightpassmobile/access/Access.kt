@@ -206,10 +206,11 @@ class Access(
     }
 
     private fun markAsTampered() {
-        _state.value = AccessState.TAMPERED_COPY
+        // Saved before it is shown, so a sudden end in between does not ask for the passphrase again.
         // If it cannot be saved, the next attempt after a restart finds it out again.
         val data = storage.readDeviceData() ?: DeviceData.INITIAL
         storage.writeDeviceData(data.copy(accessState = AccessState.TAMPERED_COPY))
+        _state.value = AccessState.TAMPERED_COPY
     }
 
     private fun passphraseMissing() = ContractError(ErrorCode.INVALID_DATA, listOf(ErrorMessages.PASSPHRASE_MISSING))

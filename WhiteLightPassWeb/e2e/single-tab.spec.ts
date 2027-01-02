@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { ALREADY_OPEN, VaultPage } from './vault-page';
 
 // US-001 QA-13
-test('QA-13 given an open tab, when opening another, then it only says so until the first is closed', async ({
+test('US-001 QA-13 given an open tab, when opening another, then it only says so until the first is closed', async ({
   page,
   context,
 }) => {

@@ -351,7 +351,7 @@ Las rutas de Windows parten de `WhiteLightPassDesktop/`; las de Android, de `Whi
 
 Va antes del cierre común. Las rutas de T25 parten de la raíz, salvo `e2e/`, `src/` y `playwright.config.ts`, que son de la web.
 
-- [ ] **T25. Recorrer solo lo necesario**: `scripts/CaseSelection.ps1`, `scripts/windows/recorrer.ps1`, `scripts/android/recorrer.ps1` y `Emulator.ps1`, `scripts/web/recorrer.ps1`, `playwright.config.ts`, `e2e/`, `src/app/features/access/components/create-vault/create-vault.spec.ts` y `unlock-vault/unlock-vault.spec.ts`, `.claude/skills/comprobar-aplicaciones/SKILL.md`. Cubre: EST-35 y los estándares (1.2); en la web, CA-02, CA-06 y CA-07 pasan a probarse sin navegador. Pruebas: QA-02, QA-08 y QA-10 de la web en `src/`, y los recorridos de "Se da por hecha".
+- [x] **T25. Recorrer solo lo necesario**: `scripts/CaseSelection.ps1`, `scripts/windows/recorrer.ps1`, `scripts/android/recorrer.ps1` y `Emulator.ps1`, `scripts/web/recorrer.ps1`, `playwright.config.ts`, `e2e/`, `src/app/features/access/components/create-vault/create-vault.spec.ts` y `unlock-vault/unlock-vault.spec.ts`, `.claude/skills/comprobar-aplicaciones/SKILL.md`. Cubre: EST-35 y los estándares (1.2); en la web, CA-02, CA-06 y CA-07 pasan a probarse sin navegador. Pruebas: QA-02, QA-08 y QA-10 de la web en `src/`, y los recorridos de "Se da por hecha".
   - **Parámetros:** `-Casos "US-001 QA-05,US-001 QA-07"` y `-Rapido` (US-001 QA-01 y QA-07) en los tres `recorrer.ps1`; `-DejarEncendido`, solo en Android y combinable con los otros dos. Los interpreta `CaseSelection.ps1`. Sin parámetros, el recorrido sigue completo. `scripts/comprobar.ps1` no cambia.
   - **Reglas comunes:** los casos se llaman `US-001 QA-NN` en los tres scripts y corren en el orden del script. Uno que no existe da `FALLA` y los demás siguen. `-Casos` junto con `-Rapido` termina con código 2, sin compilar nada. Si un caso elegido necesita una bóveda y QA-01 no está entre los elegidos, el script la crea antes; si no puede, da `FALLA`.
   - **Windows:** QA-18 deja de exigir 8 ejecuciones: abre y cierra la bóveda por su cuenta, y exige haber observado al menos la creación y esa apertura, todas sin red. QA-15 repone `vault.wlp` y `device.json` al terminar, para que QA-18 pueda abrirla después.
@@ -363,12 +363,12 @@ Va antes del cierre común. Las rutas de T25 parten de la raíz, salvo `e2e/`, `
   - **Skill:** se corrige con `elipse-crear-skill`. Pruebas de un archivo al terminar una tarea, "Verificar todo" al terminar un grupo, parámetros, tiempos máximos y casos con su historia.
   - **Se da por hecha** cuando en cada aplicación pasan el recorrido completo, `-Rapido` y un `-Casos` sin QA-01, y en Windows también QA-18 solo; un caso inexistente da rojo; en Android, dos ejecuciones seguidas con `-DejarEncendido` usan el mismo emulador y una sin él lo apaga; y `-Rapido` tarda 1 minuto o menos por aplicación, en Android con el emulador ya encendido. Los tiempos se anotan en el cierre.
   - Al terminar, se anota en "Correcciones pendientes" del índice una fila para `definir-estandares`: quitar de los estándares (1 y 1.2) que los parámetros todavía no existen.
-- [ ] **T26. Guardar la copia alterada antes de mostrarla**: en Windows, `Core/Access/Access.cs`, `Tests/Access/AccessTests.cs` y `Tests/Storage/InMemoryDeviceStorage.cs`; en Android, `main/…/access/Access.kt`, `test/…/access/AccessTest.kt` y `test/…/storage/InMemoryDeviceStorage.kt`. Cubre: alcance, copia alterada hasta US-014. Pruebas: QA-15.
+- [x] **T26. Guardar la copia alterada antes de mostrarla**: en Windows, `Core/Access/Access.cs`, `Tests/Access/AccessTests.cs` y `Tests/Storage/InMemoryDeviceStorage.cs`; en Android, `main/…/access/Access.kt`, `test/…/access/AccessTest.kt` y `test/…/storage/InMemoryDeviceStorage.kt`. Cubre: alcance, copia alterada hasta US-014. Pruebas: QA-15.
   - **Primero la prueba, que debe fallar (EST-33):** al guardar el estado, el acceso todavía es `LOCKED`; después es `TAMPERED_COPY`. Es la de `access.spec.ts`, "given a tampered copy, when it is shown, then it is already saved". Para eso, cada `InMemoryDeviceStorage` avisa al escribir los datos del dispositivo.
   - **Después la corrección:** `MarkAsTampered` y `markAsTampered` guardan y luego cambian el estado. Si no se puede guardar, el mensaje se muestra igual.
   - Termina con `verificar.ps1` de Windows y Android en verde, y `pwsh scripts/windows/recorrer.ps1 -Casos "US-001 QA-15"`. En Android, QA-15 se prueba sin el recorrido.
 
-- [ ] **T27. Poner el logo y el icono**: `scripts/logo/logo.jpeg` y `convertir.ps1`; en Windows, `App/Assets/`, `App/App.csproj`, `App/MainWindow.xaml.cs` y `App/Screens/WelcomePage.xaml`; en Android, `app/src/main/res/` y `main/…/screens/access/WelcomeScreen.kt`; en la web, `public/`, `src/index.html` y la pantalla `welcome`; y los recorridos de Windows y la web. Cubre: lo que pidió el usuario el 2027-01-02; ningún criterio de la historia lo menciona. Pruebas: QA-01. Agregada a petición del usuario.
+- [x] **T27. Poner el logo y el icono**: `scripts/logo/logo.jpeg` y `convertir.ps1`; en Windows, `App/Assets/`, `App/App.csproj`, `App/MainWindow.xaml.cs` y `App/Screens/WelcomePage.xaml`; en Android, `app/src/main/res/` y `main/…/screens/access/WelcomeScreen.kt`; en la web, `public/`, `src/index.html` y la pantalla `welcome`; y los recorridos de Windows y la web. Cubre: lo que pidió el usuario el 2027-01-02; ningún criterio de la historia lo menciona. Pruebas: QA-01. Agregada a petición del usuario.
   - **Original:** `docs/temp/logo.jpeg`, de 2048 × 2048 píxeles, se copia a `scripts/logo/logo.jpeg`, porque Git ignora `docs/temp/`. El de `docs/temp/` no se toca.
   - **Conversión:** `convertir.ps1` genera todos los PNG e ICO con `System.Drawing`, sin instalar nada. Si cambia el logo, se vuelve a ejecutar. Se conserva el fondo rojo.
   - **Recorte para los ICO y la bienvenida:** un cuadrado de 1480 píxeles con centro en (1024, 1018). Con la imagen completa, la llave casi no se vería a 16 píxeles.
@@ -525,7 +525,7 @@ Sin dudas abiertas
 
 ## Cierre
 
-En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) y la web (T14 a T18 y T23). Faltan, en este orden, los recorridos (T25), la copia alterada (T26), el logo (T27) y el cierre común (T19, T20 y T24).
+En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) la web (T14 a T18 y T23), y los recorridos, la copia alterada y el logo (T25 a T27). Falta el cierre común, en este orden: T19, T20 y T24.
 
 **Desviaciones del plan, hasta T7:**
 
@@ -597,9 +597,35 @@ De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hac
 | QA-19 | Incluido en `recorrer.ps1` | 18 navegadores terminados de golpe: 6 con la bóveda completa, 12 sin ella y ninguna alterada. Aparte, 48 cierres con la bóveda ya creada: las 48 siguen ahí |
 | QA-11 | En `WhiteLightPassWeb`, con Node.js 24 y `WLP_MANUAL_CHECKS` en 1: `npx playwright test --project=Medida` | 22 pasadas; las 20 comprobaciones, entre 0,892 y 1,283 s; con 512 pasadas, 23,3 s |
 
+**Desviaciones del plan, desde T25:**
+
+- **Pestaña única, corregida durante T25:** la página esperaba 500 ms a que otra pestaña soltara el bloqueo. Con el equipo ocupado, Edge tardó hasta 0,9 s en soltar el de una pestaña ya cerrada, y la nueva decía por error que la aplicación seguía abierta en otra. Ahora espera 3 s (`core/single-tab/single-tab.ts`). Si de verdad hay otra pestaña, el aviso aparece a los 3 s. Con carga, QA-05, QA-13 y QA-19 en Edge pasaron de 8 fallos en 30 a ninguno.
+
+- **Casos inexistentes:** se avisan antes de compilar. Si no queda ninguno por recorrer, el script termina ahí.
+- **Emulador reutilizado:** además de la red, el espacio y la pantalla, se quita la aplicación que dejó la ejecución anterior. Sin eso, las pruebas de Gradle no se instalan.
+- **Icono de 16, 20 y 24 píxeles:** usa un recorte más cercano, un cuadrado de 1200 píxeles con centro en (1040, 1128), como preveía la sección 5. Con el otro, el cuerpo de la llave casi no se veía.
+- **Fondo del icono de Android:** el color va en `values/colors.xml`, un archivo nuevo.
+
+**Comprobado el 2027-01-02, en este PC, tras T25 a T27:**
+
+| Comprobación | Windows | Android | Web |
+|--------------|---------|---------|-----|
+| `verificar.ps1` | En verde, 37 s | En verde, 69 s | En verde, 38 s |
+| `-Rapido` | En verde, 25 a 37 s | En verde, 30 s con el emulador encendido; 80 a 85 s si lo enciende | En verde, 15 s |
+| `-Casos` sin QA-01 | QA-05 y QA-15; QA-18 sola | QA-05 | QA-13 |
+| Caso inexistente | En rojo | En rojo | En rojo |
+| Recorrido completo | En verde, 45 s, antes de T26 y T27 | En verde, 370 s, con T27 | En verde, 122 s, antes de T27 |
+
+- **Emulador:** dos ejecuciones seguidas usaron el mismo proceso, la que no llevaba `-DejarEncendido` lo apagó, y una anotación que no coincide se rechazó.
+- **Tiempo de Android:** los 370 s pasan el máximo de 6 minutos (360 s). Ese día había otro emulador ajeno encendido, con 4,6 GB de memoria; otra ejecución, en la que no corrieron las pruebas del emulador, tardó 221 s. Hay que volver a medirlo al cerrar la historia, sin ese emulador.
+- **T26:** la prueba nueva falló en las dos aplicaciones antes de la corrección y pasa después.
+- **Logo:** sin `SetIcon`, QA-01 falla en Windows. En Android se vio el icono en la lista de aplicaciones del emulador.
+
 **Automatizado:**
 
 | Qué | Qué reemplaza |
 |-----|---------------|
 | `scripts/comprobar.ps1` | Ejecutar y leer por separado los scripts de cada aplicación. Muestra una línea por script y solo lo que falla; con `-Recorrer`, también los recorridos. |
+| `-Casos`, `-Rapido` y, en Android, `-DejarEncendido` (`scripts/CaseSelection.ps1`) | Hacer el recorrido completo para comprobar uno o dos casos, y encender el emulador en cada ejecución. |
+| `scripts/logo/convertir.ps1` | Generar a mano los iconos y logos de las tres aplicaciones si cambia el logo. |
 | Skill `comprobar-aplicaciones` | Volver a averiguar qué script usar según el cambio, dónde mirar si falla, las causas ya vistas en las tres aplicaciones y cómo agregar los casos de otra historia. |

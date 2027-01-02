@@ -11,6 +11,9 @@ class InMemoryDeviceStorage : DeviceStorage {
     var failsToSaveCopy = false
     var failsToSaveDeviceData = false
     var failsToRead = false
+
+    /** Told just before the device data are written, also if that fails. */
+    var onDeviceDataWriting: () -> Unit = {}
     var copyWriteCount = 0
         private set
 
@@ -31,6 +34,7 @@ class InMemoryDeviceStorage : DeviceStorage {
     override fun readDeviceData() = deviceData
 
     override fun writeDeviceData(data: DeviceData): Result<Unit> {
+        onDeviceDataWriting()
         if (failsToSaveDeviceData) return Result.Failure(ErrorCode.NOT_SAVED)
         deviceData = data
         return Result.Success(Unit)

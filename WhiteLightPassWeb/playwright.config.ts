@@ -34,13 +34,13 @@ export default defineConfig({
     { name: 'Chromium', testMatch: SPECS, use: chromium },
     { name: 'Edge', testMatch: SPECS, use: edge },
     // Only Chromium lets a test reduce the space (QA-12).
-    { name: 'Firefox', testMatch: SPECS, grepInvert: /QA-12\b/, use: firefox },
+    { name: 'Firefox', testMatch: SPECS, grepInvert: /US-001 QA-12\b/, use: firefox },
     ...(previousChrome
       ? [
           {
             name: 'Chrome anterior',
             testMatch: SPECS,
-            grep: /QA-0[17]\b/,
+            grep: /US-001 QA-0[17]\b/,
             use: { ...chromium, launchOptions: { executablePath: previousChrome } },
           },
         ]

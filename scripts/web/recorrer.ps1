@@ -3,7 +3,10 @@
 .SYNOPSIS
 Recorre la web en Chromium, Edge, Firefox y el Chrome anterior, con las pruebas de e2e/ y los casos que necesitan un navegador real.
 .DESCRIPTION
-Uso, desde la raíz del repositorio: pwsh scripts/web/recorrer.ps1
+Uso, desde la raíz del repositorio:
+  pwsh scripts/web/recorrer.ps1                                       todos los casos, en todos los navegadores
+  pwsh scripts/web/recorrer.ps1 -Casos "US-001 QA-05,US-001 QA-07"    solo esos, completos
+  pwsh scripts/web/recorrer.ps1 -Rapido                               solo crear la bóveda y abrirla, en Chromium
 No uses el teclado ni el ratón mientras corre: en QA-06 los navegadores pasan al frente un momento.
 Sirve la página en este equipo y usa perfiles de navegador nuevos, que borra al final. Nunca abre tu perfil ni la
 página publicada, y solo termina los navegadores que inició.
@@ -11,8 +14,11 @@ La primera vez descarga los navegadores de Playwright y el Chrome anterior, que 
 Termina con código 0 solo si todo pasó. El registro queda en scripts/registros/web-recorrer/, con una captura por
 cada caso que falle.
 #>
+[CmdletBinding()]
+param([string[]] $Casos, [switch] $Rapido)
 
 . "$PSScriptRoot/../CheckReport.ps1"
+. "$PSScriptRoot/../CaseSelection.ps1"
 . "$PSScriptRoot/Node24.ps1"
 
 $Current = 'Chromium', 'Edge', 'Firefox'
@@ -20,21 +26,19 @@ $Real = 'Chromium real', 'Edge real', 'Firefox real'
 $Previous = 'Chrome anterior'
 # What each case needs to be tested. One that is missing in a browser is not a success.
 $Cases = @(
-    @{ Id = 'QA-01'; What = 'Crear la bóveda'; Browsers = $Current + $Previous }
-    @{ Id = 'QA-02'; What = 'Cancelar las advertencias'; Browsers = $Current }
-    @{ Id = 'QA-05'; What = 'Encontrar la bóveda cerrada al volver'; Browsers = $Current }
-    @{ Id = 'QA-06'; What = 'No bloquear al pasar a otra pestaña o aplicación'; Browsers = $Current + $Real }
-    @{ Id = 'QA-07'; What = 'Abrir sin conexión'; Browsers = $Current + $Previous }
-    @{ Id = 'QA-08'; What = 'Rechazar otra frase'; Browsers = $Current }
-    @{ Id = 'QA-10'; What = 'Advertir del navegador cada vez'; Browsers = $Current }
-    @{ Id = 'QA-12'; What = 'Avisar si no hay espacio'; Browsers = 'Chromium', 'Edge' }
-    @{ Id = 'QA-13'; What = 'Usar una sola pestaña'; Browsers = $Current }
-    @{ Id = 'QA-15'; What = 'No abrir ni tocar una copia alterada'; Browsers = $Current }
-    @{ Id = 'QA-16'; What = 'No dejar nada legible'; Browsers = $Current + $Real }
-    @{ Id = 'QA-18'; What = 'No comunicarse con nadie más'; Browsers = $Current }
-    @{ Id = 'QA-19'; What = 'Sobrevivir a un cierre de golpe al crear'; Browsers = $Current + $Real }
+    @{ Id = 'US-001 QA-01'; What = 'Crear la bóveda'; Browsers = $Current + $Previous }
+    @{ Id = 'US-001 QA-05'; What = 'Encontrar la bóveda cerrada al volver'; Browsers = $Current }
+    @{ Id = 'US-001 QA-06'; What = 'No bloquear al pasar a otra pestaña o aplicación'; Browsers = $Current + $Real }
+    @{ Id = 'US-001 QA-07'; What = 'Abrir sin conexión'; Browsers = $Current + $Previous }
+    @{ Id = 'US-001 QA-12'; What = 'Avisar si no hay espacio'; Browsers = 'Chromium', 'Edge' }
+    @{ Id = 'US-001 QA-13'; What = 'Usar una sola pestaña'; Browsers = $Current }
+    @{ Id = 'US-001 QA-15'; What = 'No abrir ni tocar una copia alterada'; Browsers = $Current }
+    @{ Id = 'US-001 QA-16'; What = 'No dejar nada legible'; Browsers = $Current + $Real }
+    @{ Id = 'US-001 QA-18'; What = 'No comunicarse con nadie más'; Browsers = $Current }
+    @{ Id = 'US-001 QA-19'; What = 'Sobrevivir a un cierre de golpe al crear'; Browsers = $Current + $Real }
 )
 
+Set-CaseSelection $PSBoundParameters
 $watch = [Diagnostics.Stopwatch]::StartNew()
 Start-Report 'web-recorrer'
 $Temp = Join-Path $RepositoryRoot "$WebProject/tmp"
@@ -67,6 +71,10 @@ function Get-PreviousChrome {
     catch { Write-Log "No se pudo consultar o descargar el Chrome anterior: $($_ | Out-String)" }
     # Without connection, the one that was downloaded before is enough.
     return Get-Item "$folder/*/chrome-win64/chrome.exe" -ErrorAction Ignore | Select-Object -First 1
+}
+
+function Test-NeedsBrowser([string[]] $Names) {
+    return @($Selected | ForEach-Object { $_.Browsers } | Where-Object { $_ -in $Names }).Count -gt 0
 }
 
 # Playwright groups the tests by file and by describe.
@@ -103,10 +111,15 @@ function Add-Case([hashtable] $Case, [object[]] $Tests) {
 
 function Invoke-Walk([string] $PreviousChrome) {
     $env:WLP_PREVIOUS_CHROME = $PreviousChrome
-    $env:WLP_REAL_BROWSERS = '1'
+    $env:WLP_REAL_BROWSERS = (Test-NeedsBrowser $Real) ? '1' : ''
     $env:WLP_MANUAL_CHECKS = ''
     $env:PLAYWRIGHT_JSON_OUTPUT_FILE = $Results
     $arguments = @('test', '--reporter=list,json', '--output', "../scripts/registros/web-recorrer/capturas")
+    if (-not $IsWholeWalk) {
+        # Without spaces or with quotes: Start-Process joins the arguments and would split them.
+        $arguments += '--grep', (($Selected | ForEach-Object { "$($_.Id -replace ' ', '.')\b" }) -join '|')
+        $arguments += $Selected.Browsers | Select-Object -Unique | ForEach-Object { "`"--project=$_`"" }
+    }
     $run = Wait-Tool (Start-NodeTool 'playwright' '@playwright/test/cli.js' $arguments 420)
     if (-not $run.IsOnTime) {
         Add-Check 'FALLA' 'Recorrido' 'se detuvo por pasar de su límite'
@@ -129,7 +142,7 @@ function Invoke-Walk([string] $PreviousChrome) {
                 }
             }
         })
-    foreach ($case in $Cases) { Add-Case $case $tests }
+    foreach ($case in $Selected) { Add-Case $case $tests }
 
     # Whatever is not in the table, such as a new test or a problem of the whole run.
     $others = @($tests | Where-Object { $title = $_.Title; -not ($Cases | Where-Object { $title -match "^$($_.Id)\b" }) })
@@ -149,19 +162,25 @@ function Clear-Profiles {
     }
 }
 
+if (-not (Confirm-CaseSelection $Cases.Id)) { exit (Complete-Report $watch.Elapsed.TotalSeconds) }
+$Selected = @($Cases | Where-Object { Test-IsWanted $_.Id })
+if ($IsQuickWalk) { $Selected = @($Selected | ForEach-Object { @{ Id = $_.Id; What = $_.What; Browsers = @('Chromium') } }) }
+
 if (Use-Node24) {
-    $install = Start-NodeTool 'navegadores' '@playwright/test/cli.js' @('install', 'chromium', 'firefox') 600
-    $chrome = Get-PreviousChrome
+    $needed = @(if (Test-NeedsBrowser 'Chromium', 'Chromium real') { 'chromium' }) + @(if (Test-NeedsBrowser 'Firefox', 'Firefox real') { 'firefox' })
+    $install = Start-NodeTool 'navegadores' '@playwright/test/cli.js' (@('install') + $needed) 600
+    $needsPrevious = Test-NeedsBrowser $Previous
+    $chrome = if ($needsPrevious) { Get-PreviousChrome }
     $installed = Wait-Tool $install
     if (-not $installed.Passed) { Add-ToolCheck 'Navegadores de Playwright' $installed 'Error|Failed' }
-    $version = if ($chrome) { $chrome.Directory.Parent.Name } else { 'no disponible' }
+    $version = if (-not $needsPrevious) { 'no hacía falta' } elseif ($chrome) { $chrome.Directory.Parent.Name } else { 'no disponible' }
     Write-Log "Chrome anterior: $version"
 
     Clear-Profiles
     try { Invoke-Walk $chrome }
     finally { Clear-Profiles }
     if (Test-Path $Profiles) { Add-Check 'FALLA' 'Perfiles de prueba' "no se pudieron borrar: $Profiles" }
-    else { Add-Check 'OK' 'Perfiles de prueba' "borrados; el Chrome anterior es el $version" }
+    else { Add-Check 'OK' 'Perfiles de prueba' ($needsPrevious ? "borrados; el Chrome anterior es el $version" : 'borrados') }
 }
 
 exit (Complete-Report $watch.Elapsed.TotalSeconds)

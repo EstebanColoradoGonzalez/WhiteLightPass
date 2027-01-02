@@ -1,4 +1,4 @@
-# Handles one emulator, always by its name. Never touches a phone or an emulator that was already on.
+# Handles one emulator, always by its name. Never touches a phone, nor an emulator that these scripts did not leave on.
 
 $AvdName = 'WhiteLightPass_API_26'
 # Not one of the first, which other emulators take.
@@ -6,6 +6,9 @@ $Port = 5640
 $Serial = "emulator-$Port"
 $Package = 'com.estebancoloradogonzalez.whitelightpassmobile.debug'
 $Activity = "$Package/com.estebancoloradogonzalez.whitelightpassmobile.MainActivity"
+
+# The emulator that -DejarEncendido left on.
+$KeptEmulatorNote = Join-Path $PSScriptRoot '../registros/emulador.json'
 
 $MinFreeDiskGigabytes = 5
 $MinFreeMemoryGigabytes = 4
@@ -70,14 +73,35 @@ function Assert-That([string] $What, [bool] $Condition) {
     if (-not $Condition) { throw "No se cumple: $What" }
 }
 
-# Answers why the emulator cannot be started, or nothing if it can.
-function Get-EmulatorObstacle {
+# The process, if it is still the one of the note. Windows gives the number of a process that ended to another one.
+function Find-KeptEmulator {
+    if (-not (Test-Path $KeptEmulatorNote)) { return }
+    try {
+        $note = Get-Content $KeptEmulatorNote -Raw | ConvertFrom-Json
+        if ($note.Port -ne $Port -or $note.Name -cne $AvdName) { return }
+        $process = Get-Process -Id $note.Id -ErrorAction Ignore
+        if ($process -and $process.StartTime.ToUniversalTime().Ticks -eq $note.StartTicks) {
+            $null = $process.Handle
+            return $process
+        }
+    }
+    catch { Write-Log "No se entiende la anotación del emulador: $($_.Exception.Message)" }
+}
+
+function Save-KeptEmulator($Process) {
+    [ordered]@{ Id = $Process.Id; StartTicks = $Process.StartTime.ToUniversalTime().Ticks; Port = $Port; Name = $AvdName } |
+        ConvertTo-Json | Set-Content $KeptEmulatorNote
+}
+
+# Answers why the emulator cannot be used, or nothing if it can. One that is already on has its memory and its port.
+function Get-EmulatorObstacle([switch] $IsOn) {
     foreach ($program in $Adb, $EmulatorProgram) {
         if (-not (Test-Path $program)) { return "falta $program" }
     }
     if ($AvdName -notin @(& $EmulatorProgram -list-avds)) { return "falta el emulador $AvdName" }
     $disk = Get-DiskObstacle
     if ($disk) { return $disk }
+    if ($IsOn) { return }
     $memory = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
     if ($memory -lt $MinFreeMemoryGigabytes) { return 'hay {0:0.0} GB de memoria libre y hacen falta {1}' -f $memory, $MinFreeMemoryGigabytes }
 
@@ -89,15 +113,18 @@ function Get-EmulatorObstacle {
 }
 
 # -read-only and -no-snapshot: whatever happens in it is lost when it goes off.
+# Hidden and without keeping what it says: it can outlive this script, and would hold its output and its log.
 function Start-Emulator {
     $options = '-avd', $AvdName, '-port', "$Port", '-read-only', '-no-snapshot', '-no-window', '-no-audio', '-no-boot-anim',
         '-gpu', 'swiftshader_indirect'
-    return Start-Tool 'emulador' $options 1200 -Program $EmulatorProgram
+    $process = Start-Process $EmulatorProgram $options -WindowStyle Hidden -PassThru
+    $null = $process.Handle
+    return $process
 }
 
-function Wait-Emulator($Tool) {
+function Wait-Emulator($Process) {
     Wait-Until 'el emulador termina de encender' {
-        if ($Tool.Process.HasExited) { throw "El emulador se cerró solo. Mira $($Tool.Output)" }
+        if ($Process.HasExited) { throw "El emulador se cerró solo, con código $($Process.ExitCode)" }
         (Invoke-Shell 'getprop sys.boot_completed; pm path android') -match '(?s)^1\s+package:'
     } 240
     $name = (Invoke-Adb @('emu', 'avd', 'name')).Text
@@ -107,10 +134,11 @@ function Wait-Emulator($Tool) {
             ForEach-Object { "settings put global $_ 0" } | Join-String -Separator '; ')
 }
 
-function Stop-Emulator($Tool) {
-    if ($Tool.Process.HasExited) { return }
+function Stop-Emulator($Process) {
+    Remove-Item $KeptEmulatorNote -ErrorAction Ignore
+    if ($Process.HasExited) { return }
     try { $null = Invoke-Adb @('emu', 'kill') 15 } catch { Write-Log "No se apagó con adb: $($_.Exception.Message)" }
-    if (-not $Tool.Process.WaitForExit(30000)) { $Tool.Process.Kill($true) }
+    if (-not $Process.WaitForExit(30000)) { $Process.Kill($true) }
 }
 
 # The texts that are on the screen and where. It reads them without writing in the emulator, which may be full.

@@ -5,5 +5,6 @@ import { RouterLink } from '@angular/router';
   selector: 'app-welcome',
   imports: [RouterLink],
   templateUrl: './welcome.html',
+  styleUrl: './welcome.css',
 })
 export class Welcome {}

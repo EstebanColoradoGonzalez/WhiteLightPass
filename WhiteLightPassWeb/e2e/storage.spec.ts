@@ -10,7 +10,7 @@ const SMALL_QUOTA_BYTES = 200_000;
 
 test.describe('storage', () => {
   // US-001 QA-12
-  test('QA-12 given a browser without space, when creating, then it says so and can be retried', async ({
+  test('US-001 QA-12 given a browser without space, when creating, then it says so and can be retried', async ({
     page,
     context,
     baseURL,
@@ -41,7 +41,7 @@ test.describe('storage', () => {
 
   for (const moment of SAVE_MOMENTS) {
     // US-001 QA-19
-    test(`QA-19 given a save, when closing the page ${moment.moment}, then there is a whole vault or none`, async ({
+    test(`US-001 QA-19 given a save, when closing the page ${moment.moment}, then there is a whole vault or none`, async ({
       page,
       context,
     }) => {

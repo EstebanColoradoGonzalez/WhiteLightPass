@@ -5,7 +5,7 @@ import { PASSPHRASE_A, PASSPHRASE_B, TAMPERED, VaultPage } from './vault-page';
 
 test.describe('stored data', () => {
   // US-001 QA-16, QA-17
-  test('QA-16 given a vault that was used, when searching what was saved, then nothing can be read', async ({
+  test('US-001 QA-16 given a vault that was used, when searching what was saved, then nothing can be read', async ({
     page,
     context,
   }) => {
@@ -33,7 +33,7 @@ test.describe('stored data', () => {
   });
 
   // US-001 QA-15
-  test('QA-15 given a copy with a changed byte, when unlocking it, then it is not opened nor touched', async ({
+  test('US-001 QA-15 given a copy with a changed byte, when unlocking it, then it is not opened nor touched', async ({
     page,
   }) => {
     // Given

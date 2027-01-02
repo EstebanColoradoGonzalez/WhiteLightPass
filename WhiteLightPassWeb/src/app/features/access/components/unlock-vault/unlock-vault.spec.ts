@@ -74,6 +74,22 @@ describe('UnlockVault', () => {
     expect(access.state()).toBe('LOCKED');
   });
 
+  // US-001 QA-10
+  it('given a warning that was accepted, when starting and unlocking again, then it is shown again', async () => {
+    // Given
+    await ask(PASSPHRASE_A);
+    await screen.press('Aceptar');
+    await eventually(() => access.state()).toBe('OPEN');
+
+    // When
+    await start();
+    await ask(PASSPHRASE_A);
+
+    // Then
+    expect(dialogTexts()).toEqual(WARNINGS);
+    expect(access.state()).toBe('LOCKED');
+  });
+
   // US-001 QA-08
   it.each([
     PASSPHRASE_B,

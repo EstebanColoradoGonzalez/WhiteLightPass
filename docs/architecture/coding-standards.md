@@ -1,7 +1,7 @@
 ---
 estado: aprobado
-actualizado: 2027-01-01
-aprobado: 2027-01-01
+actualizado: 2027-01-02
+aprobado: 2027-01-02
 pasos-completados: []
 ---
 
@@ -11,7 +11,7 @@ pasos-completados: []
 
 ## 1. Herramientas y comandos
 
-La primera historia de cada aplicación crea estos archivos y deja sus comandos funcionando. Windows ya los tiene. Android y la web todavía son la plantilla inicial: los reciben en US-001, y sus scripts, en las tareas T22 y T23 de su plan.
+Las tres aplicaciones ya tienen estos archivos, y sus comandos y scripts funcionan. Solo faltan los parámetros de `recorrer.ps1` (1.2), que crea una tarea nueva de US-001.
 
 ### 1.1. Herramientas
 
@@ -42,7 +42,7 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 | Todas las pruebas | `dotnet test --project WhiteLightPassDesktop/Tests` |
 | Build | `dotnet build WhiteLightPassDesktop/WhiteLightPassDesktop.slnx -p:Platform=x64` |
 | Verificar todo | `pwsh scripts/windows/verificar.ps1` |
-| Recorrer la aplicación | `pwsh scripts/windows/recorrer.ps1`, sin usar el teclado ni el ratón mientras corre |
+| Recorrer la aplicación | `pwsh scripts/windows/recorrer.ps1`, con los parámetros de "Formas de recorrer" y sin usar el teclado ni el ratón mientras corre |
 
 **Android**
 
@@ -57,7 +57,7 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 | Pruebas en el teléfono | `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile connectedDebugAndroidTest` |
 | Build | `WhiteLightPassMobile/gradlew -p WhiteLightPassMobile assembleDebug` |
 | Verificar todo | `pwsh scripts/android/verificar.ps1` |
-| Recorrer la aplicación | `pwsh scripts/android/recorrer.ps1`, que usa solo un emulador, nunca el teléfono |
+| Recorrer la aplicación | `pwsh scripts/android/recorrer.ps1`, con los parámetros de "Formas de recorrer". Usa solo un emulador, nunca el teléfono |
 
 **Web**
 
@@ -72,7 +72,7 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 | Pruebas en los navegadores | `npm --prefix WhiteLightPassWeb run e2e` | `playwright test --reporter=list` |
 | Build | `npm --prefix WhiteLightPassWeb run build` | `ng build` |
 | Verificar todo | `pwsh scripts/web/verificar.ps1` | Formato, lint, pruebas y build |
-| Recorrer la aplicación | `pwsh scripts/web/recorrer.ps1` | Las pruebas de `e2e/` y los casos que necesitan un navegador real |
+| Recorrer la aplicación | `pwsh scripts/web/recorrer.ps1`, con los parámetros de "Formas de recorrer" y sin usar el teclado ni el ratón mientras corre | Las pruebas de `e2e/` y los casos que necesitan un navegador real |
 
 **Scripts de las tres aplicaciones**
 
@@ -81,6 +81,48 @@ Se ejecutan en PowerShell desde la raíz del proyecto. Todos terminan solos, sal
 - Muestran una línea por comprobación, el detalle de lo que falla y un resumen. El registro completo queda en `scripts/registros/`, que Git ignora.
 - Devuelven 0 solo si todo pasó. Lo que no se pudo probar cuenta como fallo.
 - Tienen límite de tiempo y usan solo datos de prueba, nunca la bóveda real.
+
+`scripts/comprobar.ps1` ejecuta los de varias aplicaciones, uno después de otro, y muestra una línea por script y lo que falle:
+
+| Qué comprueba | Comando |
+|---------------|---------|
+| "Verificar todo" en las tres | `pwsh scripts/comprobar.ps1` |
+| "Verificar todo" en una o varias | `pwsh scripts/comprobar.ps1 web`, o `"windows,web"` |
+| Lo mismo y, en cada una que quede en verde, el recorrido completo | `pwsh scripts/comprobar.ps1 "windows,web" -Recorrer`, o sin nombres para las tres |
+
+**Formas de recorrer**
+
+Los parámetros son iguales en las tres aplicaciones. **Todavía no existen:** los crea una tarea nueva de US-001. Hasta entonces, `recorrer.ps1` solo hace el recorrido completo.
+
+| Forma | Parámetro | Qué recorre |
+|-------|-----------|-------------|
+| Completo | Ninguno | Todos los casos. En Android, también las pruebas del emulador; en la web, todos los navegadores. |
+| Casos elegidos | `-Casos "US-001 QA-05,US-001 QA-07"` | Solo esos casos, completos. Si necesitan una bóveda, el script la crea antes. Un caso que no existe cuenta como fallo. |
+| Rápido | `-Rapido` | Crear la bóveda y abrirla: US-001 QA-01 y QA-07. En Android, sin las pruebas del emulador; en la web, solo en Chromium. |
+| Emulador encendido, solo en Android | `-DejarEncendido`, solo o con cualquiera de los anteriores | No apaga el emulador al terminar, y la siguiente ejecución lo usa. La primera que no lleve este parámetro lo apaga al final. |
+
+`-Casos` y `-Rapido` no se usan juntos.
+
+**Cuándo se usa cada uno**
+
+| Momento | Qué se ejecuta |
+|---------|----------------|
+| Al terminar una tarea | Solo las pruebas de lo que cambió, con "Pruebas de un archivo". Si la tarea cambia una pantalla, el almacén o el arranque, también el recorrido rápido de esa aplicación. |
+| Al terminar un grupo de tareas del plan | "Verificar todo" en las aplicaciones que cambiaron y el recorrido de los casos tocados |
+| Al cerrar la historia | "Verificar todo" y el recorrido completo en cada aplicación que tocó (EST-40) |
+
+- Nunca se ejecutan dos trabajos pesados a la vez en el mismo equipo: ni dos scripts, ni un script y un build.
+- Al recorrido solo va lo que no se puede probar sin la aplicación real. Lo demás se prueba sin ella.
+
+**Tiempo máximo**
+
+| Script | Windows | Android | Web |
+|--------|---------|---------|-----|
+| Verificar todo | 2 min (hoy, 44 s) | 2 min (hoy, 35 s) | 2 min (hoy, 23 s) |
+| Recorrido rápido | 1 min | 1 min, con el emulador ya encendido | 1 min |
+| Recorrido completo | 2 min (hoy, 44 s) | 6 min (hoy, 276 s) | 4 min (hoy, 128 s) |
+
+"Hoy" es lo medido el 2027-01-02. Si un script pasa de su tiempo, se revisa qué lo alarga antes de agregarle casos.
 
 **Cómo prueba el usuario**
 
@@ -272,7 +314,7 @@ La prueba de arquitectura es una prueba propia, sin librerías, que lee las impo
 |----|-------|-------------------|
 | EST-33 | Se prueban siempre las reglas de COM-02 a COM-12, los errores que puede devolver cada operación y la lógica de cada pantalla. Un bug se corrige después de escribir la prueba que lo reproduce. | Revisión |
 | EST-34 | El nombre dice la condición, la acción y el resultado, con la forma de la tabla de abajo. El cuerpo separa `// Given`, `// When` y `// Then`. | Revisión |
-| EST-35 | Cada prueba que cubre un caso de prueba de la historia lo cita en un comentario: `// US-003 QA-02`. | Revisión |
+| EST-35 | Cada prueba que cubre un caso de prueba de la historia lo cita en un comentario: `// US-003 QA-02`. En las pruebas de navegador de la web (`e2e/`), además, el título empieza por la historia y el caso, para poder elegirla sin confundirla con el mismo caso de otra historia: `'US-001 QA-01 given a new browser, when creating the vault, then the empty list is shown'`. | Revisión |
 | EST-36 | Las tres aplicaciones ejecutan todos los casos de `shared-test-cases/` que correspondan a componentes ya construidos. Un cambio en el formato, la unión, la elección de archivos o el tratamiento de textos empieza por agregar su caso ahí. | Prueba que recorre cada carpeta completa |
 | EST-37 | Solo se simula lo que tiene interfaz (EST-20), con una versión escrita a mano y compartida por las pruebas. Lo demás se usa de verdad, también al probar una pantalla. | Revisión |
 | EST-38 | Las pruebas no dependen de la hora real, de esperas, de la red ni del orden. Las medidas de tiempo y las pruebas con Google Drive real (blueprint 9) se ejecutan aparte. | Revisión |

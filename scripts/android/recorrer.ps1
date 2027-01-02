@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-Ejecuta las pruebas de Android en un emulador y recorre QA-01, 05, 06, 07, 12 y 19 de US-001 en la aplicación real.
+Ejecuta las pruebas de Android en un emulador y recorre QA-01, 05, 06, 07, 12, 19 y 20 de US-001 en la aplicación real.
 .DESCRIPTION
 Uso, desde la raíz del repositorio:
   pwsh scripts/android/recorrer.ps1                                       todos los casos y las pruebas del emulador
@@ -23,10 +23,14 @@ param([string[]] $Casos, [switch] $Rapido, [switch] $DejarEncendido)
 . "$PSScriptRoot/Gradle.ps1"
 . "$PSScriptRoot/Emulator.ps1"
 
-# Phrase B of the test cases: "input text" cannot write the accent of phrase A, which AppFlowTest uses.
+# Phrase B of the test cases, for the vaults of this walk.
 $Phrase = 'Siete faros miran al norte'
 $TypePhrase = "input text $($Phrase -replace ' ', '%s')"
+# Phrase A, for the copies of the other applications. "input text" does not know "ó", but it knows the key of the accent
+# (U+0301), which goes before its letter, as in a keyboard.
+$TypePhraseA = 'input text "$(printf ''Canci\314\201on%%sverde%%sbajo%%sla%%slluvia%%s27'')"'
 $EmptyList = 'Todavía no hay credenciales.'
+$Incorrect = 'La frase maestra no es correcta. Vuelve a intentarlo.'
 $NotSaved = 'La bóveda no se guardó en este dispositivo. Puede que falte espacio: libéralo y vuelve a intentarlo.'
 $FillFolder = '/data/local/tmp/wlp-lleno'
 # Seconds between the first file of the save and the end of the process.
@@ -50,6 +54,8 @@ function Test-Case([string] $Name, [string] $What, [scriptblock] $Steps, [switch
         Save-Evidence $Name
     }
 }
+
+function Get-VaultHash { return (Invoke-Shell "run-as $Package md5sum no_backup/vault.wlp") -replace '\s.*' }
 
 function Test-HasVault { return [bool](Invoke-Shell "run-as $Package ls no_backup/vault.wlp 2>/dev/null") }
 
@@ -190,6 +196,32 @@ function Invoke-Walk {
         }
         finally { $null = Invoke-Shell 'su 0 svc wifi enable; su 0 svc data enable' }
         'con tres pulsaciones seguidas'
+    }
+
+    # It leaves the copy of another application, so it goes after the cases that open the vault of this walk.
+    Test-CaseWithVault 'US-001 QA-20' 'Abrir las copias de las otras aplicaciones' {
+        $pushed = '/data/local/tmp/wlp-copia.wlp'
+        try {
+            foreach ($origin in 'windows', 'web') {
+                $shared = Join-Path $RepositoryRoot "shared-test-cases/vault-file/created-by-$origin/vault.wlp"
+                $hash = (Get-FileHash $shared -Algorithm MD5).Hash
+                $null = Invoke-Shell "am force-stop $Package"
+                $null = Invoke-Adb @('push', $shared, $pushed)
+                $null = Invoke-Shell "cat $pushed | run-as $Package sh -c 'cat > no_backup/vault.wlp'"
+                Assert-That "la copia de $origin está en su lugar" ((Get-VaultHash) -eq $hash)
+                $screen = Start-App 'Abrir la bóveda'
+                $field = Get-FieldPlace $screen 0
+                $null = Invoke-Shell "input tap $field; $TypePhrase"
+                Invoke-Tap (Get-Place (Wait-Text 'Abrir') 'Abrir')
+                $null = Wait-Text $Incorrect
+                $null = Invoke-Shell "input tap $field; $TypePhraseA"
+                Invoke-Tap (Get-Place (Wait-Text 'Abrir') 'Abrir')
+                $null = Wait-Text $EmptyList
+                Assert-That "la copia de $origin queda igual" ((Get-VaultHash) -eq $hash)
+            }
+        }
+        finally { $null = Invoke-Shell "rm -f $pushed" }
+        'las de Windows y la web'
     }
 
     Test-Case 'US-001 QA-12' 'Avisar si la bóveda no se pudo guardar' {

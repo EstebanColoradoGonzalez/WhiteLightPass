@@ -1,0 +1,34 @@
+{
+  "description": "An empty vault created with the real Windows application.",
+  "opensWith": [
+    "Canción verde bajo la lluvia 27"
+  ],
+  "doesNotOpenWith": [
+    "Siete faros miran al norte"
+  ],
+  "header": {
+    "signature": "WLPVAULT",
+    "formatVersion": 1,
+    "vaultId": "565c3cc2-71a8-4a0e-bf06-1747e764f69c",
+    "requiresKeyFile": false,
+    "protectionLevel": 1,
+    "protectionId": "e1b3f39d-5cf4-4c51-9f46-0386b4bc6e9d",
+    "protectionNumber": 1,
+    "replacedProtectionNumber": 0,
+    "keySalt": "928525aae15436bf2b36a46e5e7fab45",
+    "keyPasses": 36,
+    "keyCheck": "c4a9e151844dae391fecf947c5decbdfaaf0d2f75375410f81cf26b0a535fee2",
+    "nonce": "79244a005f9d8e511f3d411888b74aba1e64b73a184a2f60",
+    "previousFileIds": []
+  },
+  "changes": [],
+  "alterations": [
+    {
+      "name": "one byte in the middle",
+      "position": 524288,
+      "value": "3f",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    }
+  ]
+}

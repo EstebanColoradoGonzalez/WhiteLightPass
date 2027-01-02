@@ -1,0 +1,93 @@
+# Checks the three applications with every push (EST-40). It publishes nothing.
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+# A newer push of the same branch makes the previous result useless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Each action is fixed to the commit of its version: a tag can be moved.
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Dependencies
+        run: dotnet restore WhiteLightPassDesktop/WhiteLightPassDesktop.slnx
+      - name: Build
+        run: dotnet build WhiteLightPassDesktop/WhiteLightPassDesktop.slnx -p:Platform=x64
+      - name: Lint
+        run: dotnet format WhiteLightPassDesktop/WhiteLightPassDesktop.slnx --verify-no-changes
+      - name: Tests
+        run: dotnet test --project WhiteLightPassDesktop/Tests
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # Through bash: Git keeps gradlew without permission to run, as it was created in Windows.
+      - name: Lint
+        run: bash WhiteLightPassMobile/gradlew -p WhiteLightPassMobile ktlintCheck lintDebug
+      - name: Tests
+        run: bash WhiteLightPassMobile/gradlew -p WhiteLightPassMobile testDebugUnitTest
+      - name: Build
+        run: bash WhiteLightPassMobile/gradlew -p WhiteLightPassMobile assembleDebug assembleDebugAndroidTest
+      # Without it, the emulator has no hardware acceleration.
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # RNF-15: Android 8 is the oldest one.
+      - name: Tests in the emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 26
+          arch: x86_64
+          script: bash WhiteLightPassMobile/gradlew -p WhiteLightPassMobile connectedDebugAndroidTest
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Dependencies
+        run: npm --prefix WhiteLightPassWeb ci
+      - name: Lint
+        run: npm --prefix WhiteLightPassWeb run lint
+      - name: Tests
+        run: npm --prefix WhiteLightPassWeb test
+      - name: Build
+        run: npm --prefix WhiteLightPassWeb run build
+      # Edge is already in the image of GitHub.
+      - name: Browsers
+        working-directory: WhiteLightPassWeb
+        run: npx playwright install --with-deps chromium firefox
+      - name: Tests in the browsers
+        run: npm --prefix WhiteLightPassWeb run e2e

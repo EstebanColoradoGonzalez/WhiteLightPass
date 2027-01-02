@@ -41,6 +41,7 @@ Desde la raíz del repositorio:
 | La web dice "ya está abierto en otra pestaña" tras terminar el navegador de golpe | El navegador restauró la pestaña anterior, y esa tiene la bóveda. Hay que seguir en ella |
 | Una prueba espera un evento de foco o de visibilidad y no llega | Playwright hace creer a la página que siempre está al frente. Ver `openInSight` en `WhiteLightPassWeb/e2e/killed-browser.ts` |
 | `The property ... cannot be found` en un script | El modo estricto de PowerShell no deja pedir una propiedad a una lista vacía: usar `ForEach-Object Propiedad` |
+| `input text` no escribe una letra con tilde en el emulador | No conoce esa letra, pero sí la tecla de la tilde, que va antes: ver `$TypePhraseA` en `scripts/android/recorrer.ps1` |
 
 ## Agregar los casos de una historia
 

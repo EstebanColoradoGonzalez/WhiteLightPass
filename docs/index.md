@@ -1,7 +1,7 @@
 # Índice del proyecto: WhiteLightPass
 
 - **Fase:** Construir
-- **Sigue:** `implementar-historia` con US-001: T19, T20 y T24, en ese orden, y revisar y cerrar
+- **Sigue:** `implementar-historia` con US-001: ver T20 en verde en un envío del usuario, T24, y revisar y cerrar
 
 ## Documentos
 
@@ -18,7 +18,7 @@
 ## Historias
 
 - **Terminadas:** 0 de 37
-- **En curso:** [US-001](domain/stories/US-001-crear-y-abrir-la-boveda/index.md), planeada: faltan T19, T20 y T24
+- **En curso:** [US-001](domain/stories/US-001-crear-y-abrir-la-boveda/index.md), planeada: faltan T20, ya escrita y sin ejecutar, y T24
 - **Bug abierto:** ninguno
 
 ## Pruebas pendientes
@@ -40,6 +40,7 @@ Los pasos están en la sección 4.2 del plan de cada historia.
 | Qué corregir y por qué | Flujo | Antes de |
 |------------------------|-------|----------|
 | El blueprint (7.2) pide actualizar la aplicación si la copia tiene un formato más nuevo que ella, pero el contrato no tiene un error para ese caso. Falta agregarlo al diccionario (4.2) y a las interacciones que leen una copia. | definir-interfaces | US-014 |
+| El blueprint (3) no incluye `ReactiveCircus/android-emulator-runner` 2.38.0, la acción de terceros que enciende el emulador con Android 8 en GitHub Actions (`.github/workflows/ci.yml`). El usuario la aprobó el 2027-01-02: falta agregarla. | disenar-arquitectura | US-002 |
 | Los estándares (1 y 1.2) dicen que los parámetros de `recorrer.ps1` todavía no existen y que los crea una tarea de US-001. Ya existen (T25): hay que quitarlo. | definir-estandares | US-002 |
 
 ## Para más adelante

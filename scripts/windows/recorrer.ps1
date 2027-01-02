@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-Maneja la ventana real de Windows y comprueba QA-01, 05, 06, 07, 13, 15, 16 y 18 de US-001.
+Maneja la ventana real de Windows y comprueba QA-01, 05, 06, 07, 13, 15, 16, 18 y 20 de US-001.
 .DESCRIPTION
 Uso, desde la raíz del repositorio:
   pwsh scripts/windows/recorrer.ps1                                       todos los casos
@@ -23,6 +23,7 @@ $SuffixVariable = 'WLP_DEBUG_SUFFIX'
 $PhraseA = 'Canción verde bajo la lluvia 27'
 $PhraseB = 'Siete faros miran al norte'
 $EmptyList = 'Todavía no hay credenciales.'
+$Incorrect = 'La frase maestra no es correcta. Vuelve a intentarlo.'
 $Tampered = 'La copia de la bóveda está alterada o dañada. No se puede abrir y no se ha modificado.'
 
 $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -219,7 +220,7 @@ function Invoke-Walk {
         Start-App 'Abrir la bóveda'
         Set-Field 'Frase maestra' $PhraseB
         Invoke-Button 'Abrir'
-        Wait-Text 'La frase maestra no es correcta. Vuelve a intentarlo.'
+        Wait-Text $Incorrect
         Set-Field 'Frase maestra' $PhraseA
         Invoke-Button 'Abrir'
         Wait-Text $EmptyList
@@ -258,6 +259,28 @@ function Invoke-Walk {
             [IO.File]::WriteAllBytes($VaultCopy, $savedCopy)
             [IO.File]::WriteAllBytes($deviceData, $savedData)
         }
+    }
+
+    Test-CaseWithVault 'US-001 QA-20' 'Abrir las copias de las otras aplicaciones' {
+        $savedCopy = [IO.File]::ReadAllBytes($VaultCopy)
+        try {
+            foreach ($origin in 'android', 'web') {
+                $shared = Join-Path $RepositoryRoot "shared-test-cases/vault-file/created-by-$origin/vault.wlp"
+                Copy-Item $shared $VaultCopy
+                Start-App 'Abrir la bóveda'
+                Set-Field 'Frase maestra' $PhraseB
+                Invoke-Button 'Abrir'
+                Wait-Text $Incorrect
+                Set-Field 'Frase maestra' $PhraseA
+                Invoke-Button 'Abrir'
+                Wait-Text $EmptyList
+                Close-App
+                Assert-That "la copia de $origin queda igual" ((Get-FileHash $VaultCopy).Hash -eq (Get-FileHash $shared).Hash)
+            }
+        }
+        # The cases that follow open the vault.
+        finally { [IO.File]::WriteAllBytes($VaultCopy, $savedCopy) }
+        'las de Android y la web'
     }
 
     Test-CaseWithVault 'US-001 QA-18' 'No comunicarse con nadie' {

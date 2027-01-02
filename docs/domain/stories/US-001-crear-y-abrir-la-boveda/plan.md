@@ -382,7 +382,7 @@ Va antes del cierre común. Las rutas de T25 parten de la raíz, salvo `e2e/`, `
 
 ### Común: cierre
 
-- [ ] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios. Cada `recorrer.ps1` agrega `US-001 QA-20`, con las reglas de T25: pone en la carpeta de desarrollo las copias de las otras dos aplicaciones, entrega la frase B y después la A. En Android, con `adb push` y `run-as`; en la web, escribiendo en IndexedDB desde Playwright.
+- [x] **T19. Comprobar las copias cruzadas**: `shared-test-cases/vault-file/created-by-windows/`, `created-by-android/` y `created-by-web/`. Cubre: CA-05, CA-06, RNF-17. Pruebas: QA-17, QA-20. Las copias se crean con las aplicaciones reales y la frase A, y las pruebas de T3, T10 y T15 las recorren sin cambios. Cada `recorrer.ps1` agrega `US-001 QA-20`, con las reglas de T25: pone en la carpeta de desarrollo las copias de las otras dos aplicaciones, entrega la frase B y después la A. En Android, con `adb push` y `run-as`; en la web, escribiendo en IndexedDB desde Playwright.
 - [ ] **T20. Ejecutar todo en GitHub Actions**: `.github/workflows/ci.yml`. Cubre: EST-40. Pruebas: los tres trabajos terminan en verde en un envío hecho por el usuario. Con cada envío, lint, pruebas y build de las tres aplicaciones en paralelo, con los comandos de los estándares; Android incluye un emulador con Android 8, y la web, Chromium, Edge y Firefox. No publica nada ni ejecuta QA-11. Cada trabajo tiene un límite de 60 minutos, por si una prueba se queda calculando.
 - [ ] **T24. Medir QA-11 en el teléfono y en el otro PC**: sin archivos nuevos; usa las medidas de T7 y T13. Cubre: CA-08. Pruebas: QA-11, con los pasos de 4.2. La hace el usuario y es lo único a mano antes de cerrar la historia. Los tiempos se anotan en el cierre. Si alguna de las 20 comprobaciones baja de 0,5 s, o la de 512 pasadas tarda más de 60 s, la historia no se cierra y se corrige este plan con `planear-historia`.
 
@@ -525,7 +525,7 @@ Sin dudas abiertas
 
 ## Cierre
 
-En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) la web (T14 a T18 y T23), y los recorridos, la copia alterada y el logo (T25 a T27). Falta el cierre común, en este orden: T19, T20 y T24.
+En curso: están construidos el formato común (T1), Windows (T2 a T7 y T21), Android (T8 a T13 y T22) la web (T14 a T18 y T23), los recorridos, la copia alterada y el logo (T25 a T27), y las copias cruzadas (T19). De T20 está escrito `.github/workflows/ci.yml`: falta verlo en verde en un envío del usuario. Falta T24, que hace el usuario.
 
 **Desviaciones del plan, hasta T7:**
 
@@ -557,7 +557,7 @@ De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hac
 - **`WhiteLightPassApplication`** crea los componentes y vive en `composition/`. Las pruebas del emulador pueden reemplazarlos, para simular un proceso nuevo.
 - **`scripts/android/Gradle.ps1`** es un archivo más que los de T22. Lo usan los dos scripts: busca el JDK 21, ejecuta Gradle y cuenta las pruebas.
 - **Gradle guarda la configuración entre comandos** (`org.gradle.configuration-cache`), para que las tareas corran a la vez.
-- **El recorrido usa la frase B:** el emulador no puede escribir la tilde de la frase A. Esa la escribe `AppFlowTest`.
+- **El recorrido usa la frase B** en sus propias bóvedas. La frase A, que lleva tilde, solo la escribe en QA-20.
 - **QA-19 en el recorrido:** los 10 cortes se hacen con `kill -9` desde dentro del emulador, entre 0 y 80 ms después del primer archivo. `am force-stop` tarda más en arrancar que todo el guardado; se usa en el de la lista ya vista.
 - **QA-12 y QA-07 en el recorrido** usan el usuario `root` del emulador. El de adb llega a su cuota antes de llenar el almacenamiento, y en Android 8 no puede apagar el wifi.
 - **El recorrido se detiene también a mitad de camino** si el disco de Windows o el del emulador (`ANDROID_AVD_HOME`) baja de 5 GB: el archivo de memoria de Windows crece mientras corre. También se detiene si su puerto lo usa otro emulador.
@@ -620,6 +620,16 @@ De las cuatro comprobaciones a mano de Windows (4.2), QA-11 en el otro PC se hac
 - **Tiempo de Android:** los 370 s pasan el máximo de 6 minutos (360 s). Ese día había otro emulador ajeno encendido, con 4,6 GB de memoria; otra ejecución, en la que no corrieron las pruebas del emulador, tardó 221 s. Hay que volver a medirlo al cerrar la historia, sin ese emulador.
 - **T26:** la prueba nueva falló en las dos aplicaciones antes de la corrección y pasa después.
 - **Logo:** sin `SetIcon`, QA-01 falla en Windows. En Android se vio el icono en la lista de aplicaciones del emulador.
+
+**Copias cruzadas y GitHub Actions (T19 y T20), el 2027-01-02:**
+
+- **Copias:** las tres se crearon con la aplicación real de desarrollo y la frase A: 36 pasadas en Windows, 19 en Android (emulador) y 23 en la web (Chromium). Sus `case.json` salen de un programa aparte en Python, escrito desde `FORMAT.md`, que no queda en el repositorio. Cada uno lleva una alteración, un byte a la mitad, porque la prueba de la web exige al menos una.
+- **Tilde en Android:** `input text` no conoce la "ó", pero sí la tecla de la tilde (U+0301), que va antes de la "o". Así el recorrido escribe la frase A.
+- **Web:** QA-20 está en un archivo nuevo, `e2e/shared-copies.spec.ts`.
+- **QA-20:** en verde en Windows, en Android y en Chromium, Edge y Firefox. Con un byte cambiado en las copias, falla en las tres.
+- **Pruebas:** `verificar.ps1` en verde en las tres, con las copias nuevas. El recorrido completo, que incluye las pruebas del emulador con esas copias, se ejecuta al cerrar.
+- **`ci.yml`:** ejecuta los comandos de los estándares uno por uno y no los scripts, que tienen límites de tiempo pensados para este PC y, en Android, son solo para Windows. Android y la web corren en Ubuntu, donde hay emulador con aceleración; Windows, en Windows Server 2025. Cada acción está fijada a su commit. El emulador usa `ReactiveCircus/android-emulator-runner`, versión 2.38.0, una acción de terceros que no está en el blueprint. El usuario la aprobó el 2027-01-02, y el índice anota agregarla al blueprint.
+- **Sin comprobar:** `ci.yml` nunca se ha ejecutado. Solo se revisó que el YAML se entiende.
 
 **Automatizado:**
 

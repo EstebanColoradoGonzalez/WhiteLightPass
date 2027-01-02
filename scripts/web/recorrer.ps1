@@ -36,6 +36,7 @@ $Cases = @(
     @{ Id = 'US-001 QA-16'; What = 'No dejar nada legible'; Browsers = $Current + $Real }
     @{ Id = 'US-001 QA-18'; What = 'No comunicarse con nadie más'; Browsers = $Current }
     @{ Id = 'US-001 QA-19'; What = 'Sobrevivir a un cierre de golpe al crear'; Browsers = $Current + $Real }
+    @{ Id = 'US-001 QA-20'; What = 'Abrir las copias de las otras aplicaciones'; Browsers = $Current }
 )
 
 Set-CaseSelection $PSBoundParameters

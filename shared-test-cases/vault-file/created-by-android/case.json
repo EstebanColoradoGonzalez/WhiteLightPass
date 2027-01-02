@@ -1,0 +1,34 @@
+{
+  "description": "An empty vault created with the real Android application.",
+  "opensWith": [
+    "Canción verde bajo la lluvia 27"
+  ],
+  "doesNotOpenWith": [
+    "Siete faros miran al norte"
+  ],
+  "header": {
+    "signature": "WLPVAULT",
+    "formatVersion": 1,
+    "vaultId": "8d46b263-79c7-4241-9c9e-a5a6238f58d8",
+    "requiresKeyFile": false,
+    "protectionLevel": 1,
+    "protectionId": "8fd1840e-2bf1-44bc-bbbc-3596008ee2a3",
+    "protectionNumber": 1,
+    "replacedProtectionNumber": 0,
+    "keySalt": "626544910e0e2fe114d7842bef434883",
+    "keyPasses": 19,
+    "keyCheck": "2318433108fc1c684f870e496883858193ac7291f99da901fe099a7428ef4a5c",
+    "nonce": "1b13c9ab48d2138c72d3ffa0df000d5021ea8b7ebce0ccc1",
+    "previousFileIds": []
+  },
+  "changes": [],
+  "alterations": [
+    {
+      "name": "one byte in the middle",
+      "position": 524288,
+      "value": "b5",
+      "recalculateChecksum": false,
+      "expected": "TAMPERED"
+    }
+  ]
+}
